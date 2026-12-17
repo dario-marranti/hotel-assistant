@@ -15,6 +15,10 @@ public class LlmConfig {
 
     @Bean
     LlmClient llmClient(LlmProperties props) {
+        if (!"openai-compatible".equals(props.provider())) {
+            throw new IllegalStateException(
+                    "llm.provider inválido: '" + props.provider() + "' (único soportado: 'openai-compatible')");
+        }
         HttpClient http = HttpClient.newBuilder()
                 .connectTimeout(props.connectTimeout())
                 .build();
@@ -25,12 +29,6 @@ public class LlmConfig {
                 .baseUrl(props.baseUrl())
                 .requestFactory(factory)
                 .build();
-
-        return switch (props.provider()) {
-            case "openai-compatible" -> new OpenAiCompatibleLlmClient(restClient, props);
-            case "anthropic" -> new AnthropicLlmClient(restClient, props);
-            default -> throw new IllegalStateException(
-                    "llm.provider inválido: '" + props.provider() + "' (usar 'openai-compatible' o 'anthropic')");
-        };
+        return new OpenAiCompatibleLlmClient(restClient, props);
     }
 }

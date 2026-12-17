@@ -1,40 +1,69 @@
 package com.dariomarranti.hotelassistant.application;
 
-import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
-import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
-import com.dariomarranti.hotelassistant.domain.ChatMessage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.dariomarranti.hotelassistant.application.agent.AgentFinalResponseResult;
+import com.dariomarranti.hotelassistant.application.agent.AgentResult;
+import com.dariomarranti.hotelassistant.application.agent.HotelAssistantAgent;
+import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResult;
+import com.dariomarranti.hotelassistant.application.workflow.SearchRegistrationWorkflow;
+
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ChatService {
 
-    static final String SYSTEM_PROMPT = """
-            Sos un asistente de una plataforma de búsqueda de hoteles.
-            Respondé en español, de forma breve y clara.
-            Si no tenés información suficiente para responder, decilo en lugar de inventar datos.
-            """;
+    private final HotelAssistantAgent agent;
+    private final SearchRegistrationWorkflow searchRegistrationWorkflow;
 
-    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
-
-    private final LlmClient llmClient;
-
-    public ChatService(LlmClient llmClient) {
-        this.llmClient = llmClient;
+    public ChatService(
+            HotelAssistantAgent agent,
+            SearchRegistrationWorkflow searchRegistrationWorkflow
+    ) {
+        this.agent = agent;
+        this.searchRegistrationWorkflow = searchRegistrationWorkflow;
     }
 
-    public LlmReply chat(String userMessage) {
-        long start = System.nanoTime();
-        LlmReply reply = llmClient.complete(
-                SYSTEM_PROMPT,
-                List.of(new ChatMessage(ChatMessage.Role.USER, userMessage)));
-        long latencyMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
-        log.info("llm_call inputTokens={} outputTokens={} latencyMs={}",
-                reply.inputTokens(), reply.outputTokens(), latencyMs);
-        return reply;
+    public ChatResult chat(String userMessage) {
+
+        // Primera etapa: ejecutar el agente.
+        AgentResult agentResult = agent.execute(userMessage);
+
+        // Si no hubo registro, devolver directamente el resultado.
+        if (agentResult.registeredSearchId() == null) {
+            return toChatResult(agentResult);
+        }
+
+        // Segunda etapa: ejecutar el workflow.
+        ToolExecutionResult workflowResult =
+                searchRegistrationWorkflow.execute(
+                        agentResult.registeredSearchId()
+                );
+
+        // Tercera etapa: generar respuesta final.
+        AgentFinalResponseResult finalResponse =
+                agent.generateFinalResponse(userMessage, workflowResult);
+
+        // Acumular herramientas utilizadas.
+        List<String> toolsUsed = new ArrayList<>(agentResult.toolsUsed());
+        toolsUsed.add("get_search_count");
+
+        // Construir resultado final.
+        return new ChatResult(
+                finalResponse.reply(),
+                agentResult.inputTokens() + finalResponse.inputTokens(),
+                agentResult.outputTokens() + finalResponse.outputTokens(),
+                toolsUsed
+        );
+    }
+
+    private ChatResult toChatResult(AgentResult result) {
+        return new ChatResult(
+                result.reply(),
+                result.inputTokens(),
+                result.outputTokens(),
+                result.toolsUsed()
+        );
     }
 }

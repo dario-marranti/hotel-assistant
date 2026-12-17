@@ -2,12 +2,15 @@ services:
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "8081:8081"
     environment:
+      SERVER_PORT: 8081
       LLM_PROVIDER: ${LLM_PROVIDER:-openai-compatible}
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_MODEL: ${LLM_MODEL:-llama3.1:8b}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      HOTEL_SEARCH_URL: ${HOTEL_SEARCH_URL:-http://host.docker.internal:8080}
+      HOTEL_SEARCH_READ_TIMEOUT: ${HOTEL_SEARCH_READ_TIMEOUT:-5s}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -19,7 +22,7 @@ services:
       POSTGRES_USER: assistant
       POSTGRES_PASSWORD: assistant
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

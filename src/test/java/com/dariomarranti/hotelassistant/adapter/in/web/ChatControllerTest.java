@@ -1,14 +1,16 @@
 package com.dariomarranti.hotelassistant.adapter.in.web;
 
+import com.dariomarranti.hotelassistant.application.ChatResult;
 import com.dariomarranti.hotelassistant.application.ChatService;
 import com.dariomarranti.hotelassistant.application.LlmUnavailableException;
-import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,8 +27,9 @@ class ChatControllerTest {
     ChatService chatService;
 
     @Test
-    void returnsTheAssistantReply() throws Exception {
-        when(chatService.chat("hola")).thenReturn(new LlmReply("¡Hola!", 10, 4));
+    void returnsTheAssistantReplyAndTheToolsUsed() throws Exception {
+        when(chatService.chat("hola")).thenReturn(
+                new ChatResult("¡Hola!", 10, 4, List.of("register_search")));
 
         mvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -34,7 +37,8 @@ class ChatControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("¡Hola!"))
                 .andExpect(jsonPath("$.inputTokens").value(10))
-                .andExpect(jsonPath("$.outputTokens").value(4));
+                .andExpect(jsonPath("$.outputTokens").value(4))
+                .andExpect(jsonPath("$.toolsUsed[0]").value("register_search"));
     }
 
     @Test

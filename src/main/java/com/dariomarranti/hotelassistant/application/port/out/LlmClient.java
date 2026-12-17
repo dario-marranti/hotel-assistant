@@ -1,6 +1,7 @@
 package com.dariomarranti.hotelassistant.application.port.out;
 
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
+import com.dariomarranti.hotelassistant.domain.ToolSpec;
 
 import java.util.List;
 
@@ -10,5 +11,5 @@ import java.util.List;
  */
 public interface LlmClient {
 
-    LlmReply complete(String systemPrompt, List<ChatMessage> messages);
+    LlmReply complete(String systemPrompt, List<ChatMessage> messages, List<ToolSpec> tools);
 }

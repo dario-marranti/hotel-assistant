@@ -1,7 +1,7 @@
 package com.dariomarranti.hotelassistant.adapter.in.web;
 
+import com.dariomarranti.hotelassistant.application.ChatResult;
 import com.dariomarranti.hotelassistant.application.ChatService;
-import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +20,7 @@ public class ChatController {
 
     @PostMapping
     public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
-        LlmReply reply = chatService.chat(request.message());
-        return new ChatResponse(reply.text(), reply.inputTokens(), reply.outputTokens());
+        ChatResult result = chatService.chat(request.message());
+        return new ChatResponse(result.reply(), result.inputTokens(), result.outputTokens(), result.toolsUsed());
     }
 }
