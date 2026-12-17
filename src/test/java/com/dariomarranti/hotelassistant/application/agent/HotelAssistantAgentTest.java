@@ -425,4 +425,65 @@ class HotelAssistantAgentTest {
         verify(gateway).registerSearch(any(SearchParams.class));
         verify(gateway, never()).getCount(any());
     }
+
+    @Test
+    void stopsExecutionWhenSearchCountIsPending() {
+        // Given
+        String searchId = "550e8400-e29b-41d4-a716-446655440000";
+
+        ToolCall toolCall = new ToolCall(
+                "call-1",
+                "get_search_count",
+                """
+                {"searchId":"%s"}
+                """.formatted(searchId)
+        );
+
+        LlmReply llmReply = new LlmReply(
+                null,
+                20,
+                10,
+                List.of(toolCall)
+        );
+
+        SearchCountPendingResult pendingResult =
+                new SearchCountPendingResult(searchId);
+
+        when(llmClient.complete(
+                anyString(),
+                anyList(),
+                anyList()
+        )).thenReturn(llmReply);
+
+        when(toolExecutor.execute(toolCall))
+                .thenReturn(pendingResult);
+
+        when(resultSerializer.serialize(pendingResult))
+                .thenReturn("""
+                    {"status":"pending","searchId":"%s"}
+                    """.formatted(searchId));
+
+        // When
+        AgentResult result = agent.execute(
+                "¿Cuántas veces se realizó esta búsqueda?"
+        );
+
+        // Then
+        assertThat(result.reply())
+                .contains("todavía no está disponible");
+
+        assertThat(result.toolsUsed())
+                .containsExactly("get_search_count");
+
+        assertThat(result.inputTokens()).isEqualTo(20);
+        assertThat(result.outputTokens()).isEqualTo(10);
+
+        verify(llmClient, times(1)).complete(
+                anyString(),
+                anyList(),
+                anyList()
+        );
+
+        verify(toolExecutor, times(1)).execute(toolCall);
+    }
 }

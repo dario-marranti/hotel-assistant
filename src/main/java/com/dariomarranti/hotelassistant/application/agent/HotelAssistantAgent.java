@@ -1,5 +1,6 @@
 package com.dariomarranti.hotelassistant.application.agent;
 
+import com.dariomarranti.hotelassistant.application.tool.SearchCountPendingResult;
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.application.tool.RegisterSearchResult;
@@ -194,7 +195,21 @@ public class HotelAssistantAgent {
 
                     ToolExecutionResult executionResult =
                             toolExecutor.execute(call);
+                    if (executionResult instanceof SearchCountPendingResult) {
+                        log.info(
+                                "tool_execution_stopped name={} reason=pending",
+                                call.name()
+                        );
 
+                        return new AgentResult(
+                                "El conteo de la búsqueda todavía no está disponible. "
+                                        + "Podés intentarlo nuevamente más tarde.",
+                                inputTokens,
+                                outputTokens,
+                                List.copyOf(toolsUsed),
+                                registeredSearchId
+                        );
+                    }
                     result = resultSerializer.serialize(executionResult);
 
                     if (executionResult instanceof ToolExecutionFailure failure) {
