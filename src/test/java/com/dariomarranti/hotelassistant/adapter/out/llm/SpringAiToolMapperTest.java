@@ -1,5 +1,6 @@
 package com.dariomarranti.hotelassistant.adapter.out.llm;
 
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiToolMapper;
 import com.dariomarranti.hotelassistant.domain.ToolSpec;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;

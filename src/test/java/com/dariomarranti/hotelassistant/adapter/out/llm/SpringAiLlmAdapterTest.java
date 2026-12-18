@@ -1,5 +1,8 @@
 package com.dariomarranti.hotelassistant.adapter.out.llm;
 
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiLlmAdapter;
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiMessageMapper;
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiToolMapper;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;

@@ -4,7 +4,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
-
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.1
 # Por defecto usa Ollama local (sin API key). Para Anthropic ver README.
 # 8081 para no chocar con hotel-search (8080)
 server:
@@ -19,6 +24,15 @@ llm:
   max-tokens: 512
   connect-timeout: 5s
   read-timeout: ${LLM_READ_TIMEOUT:120s}
+
+
+
+hotel-assistant:
+  llm:
+    provider: openai-compatible
+    ollama:
+      model: llama3.1
+      max-tokens: 512
 
 # Servicio hotel-search (https://github.com/dario-marranti/hotel-search)
 hotel-search:

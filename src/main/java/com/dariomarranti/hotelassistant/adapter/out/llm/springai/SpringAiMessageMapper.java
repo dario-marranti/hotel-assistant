@@ -1,4 +1,4 @@
-package com.dariomarranti.hotelassistant.adapter.out.llm;
+package com.dariomarranti.hotelassistant.adapter.out.llm.springai;
 
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;

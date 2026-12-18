@@ -1,5 +1,6 @@
 package com.dariomarranti.hotelassistant.adapter.out.llm;
 
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiMessageMapper;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
 import org.junit.jupiter.api.Test;
