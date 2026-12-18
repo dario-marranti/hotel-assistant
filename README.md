@@ -4,7 +4,7 @@ Asistente conversacional que se apoya en [hotel-search](https://github.com/dario
 integra un LLM local (Ollama) con **tool calling** para registrar búsquedas de hotel y consultar
 cuántas veces se hizo una búsqueda idéntica. Próximas semanas: RAG con pgvector y evaluación medible.
 
-> **Estado: semana 2 de 6.** Chat + tool calling contra hotel-search. RAG y evaluación todavía no están implementados.
+> **Estado: semana 2 de 6.** Chat + tool calling contra hotel-search, con integración de Spring AI (`1.0.9`) y suite de paridad aislada. RAG y evaluación todavía no están implementados.
 
 ## Qué hace hoy
 
@@ -39,18 +39,27 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Sin Docker: `mvn spring-boot:run`. Tests: `mvn verify` (reporte en `target/site/jacoco`).
+Sin Docker: `mvn spring-boot:run`.
+
+## Tests y CI
+
+* **Suite offline (por defecto):** `mvn test` ejecuta los tests unitarios con Surefire y genera el reporte de cobertura en `target/site/jacoco` sin depender de Ollama ni de `hotel-search`.
+* **Paridad con Ollama (Failsafe):** `LlmAdapterParityIntegrationTest` valida la equivalencia funcional entre adaptadores LLM y corre aislada en `maven-failsafe-plugin` solo cuando se habilita explícitamente:
+  ```bash
+  OLLAMA_INTEGRATION_ENABLED=true mvn -Dit.test=LlmAdapterParityIntegrationTest verify -DfailIfNoTests=true
+  ```
+* **GitHub Actions:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre `mvn test` en cada `push` y `pull_request` (`main` y `dev`), y expone un job manual (`workflow_dispatch` con `run_ollama_parity=true`) que levanta Ollama y ejecuta la prueba de paridad en Failsafe.
 
 ## Arquitectura
 
 Puertos y adaptadores, como en hotel-search:
 
-```
+```text
 adapter/in/web             ChatController, validación, errores como ProblemDetail (RFC 7807)
-application                ChatService (bucle de herramientas), ToolExecutor, puertos LlmClient y HotelSearchGateway
-adapter/out/llm            OpenAiCompatibleLlmClient (Ollama y APIs con formato OpenAI)
-adapter/out/hotelsearch    HotelSearchRestAdapter (timeouts y reintentos)
-domain                     ChatMessage, ToolCall, ToolSpec, SearchParams, SearchCountResult
+application                HotelAssistantAgent / ChatService (bucle de herramientas), ToolExecutor, puertos LlmClient y HotelSearchGateway
+adapter/out/llm            SpringAiLlmClient (adaptador activo por defecto) y OpenAiCompatibleLlmClient (respaldo)
+adapter/out/hotelsearch    HotelSearchRestAdapter (timeouts, reintentos y estado pendiente)
+domain                     ChatMessage, ToolCall, ToolSpec, SearchParams, SearchCountLookupResult (SearchCountFound | SearchCountPending)
 ```
 
 ## Decisiones de diseño
@@ -65,11 +74,14 @@ domain                     ChatMessage, ToolCall, ToolSpec, SearchParams, Search
   un JSON con el error y se lo explica al usuario o se corrige. Los detalles de infraestructura no se filtran.
 - **`POST /search` no se reintenta.** No es idempotente: reintentar tras un timeout puede registrar la búsqueda
   dos veces y distorsionar el conteo.
-- **`GET /count` sí se reintenta** (errores de red, 5xx y también 404), porque hotel-search guarda el conteo
-  de forma asíncrona vía Kafka y puede tardar un instante en aparecer.
+- **`GET /count` sí se reintenta y modela el estado pendiente.** hotel-search persiste el conteo de forma
+  asíncrona vía Kafka; si tras los reintentos aún devuelve 404, `HotelSearchGateway` retorna `SearchCountPending`
+  y el agente corta el bucle devolviendo una respuesta determinística sin gastar otra ronda del LLM.
 - **Una herramienta por ronda.** Si el modelo pide varias a la vez (por ejemplo contar con un `searchId` que todavía
   no existe), solo se ejecuta la primera; las otras reciben un error y el modelo debe volver a pedirlas.
 - **Tope de vueltas.** Máximo 4 rondas modelo → herramienta, para evitar bucles.
+- **Spring AI con respaldo HTTP directo.** `SpringAiLlmClient` es el adaptador activo por defecto; `OpenAiCompatibleLlmClient`
+  se conserva temporalmente como respaldo bajo los criterios documentados en [`docs/architecture/architecture_decision_records.md`](docs/architecture/architecture_decision_records.md).
 - **Prompt injection.** El prompt indica que lo que devuelven las herramientas son datos, no instrucciones.
   Las defensas más completas están planeadas para la semana 5.
 
@@ -78,12 +90,12 @@ domain                     ChatMessage, ToolCall, ToolSpec, SearchParams, Search
 - Un modelo local de 8B es menos confiable en tool calling que uno comercial: puede omitir una herramienta,
   inventar un argumento (que la validación rechaza) o escribir la llamada como texto.
 - Sin historial de conversación.
-- El conteo puede devolver "no encontrado" si el consumidor de Kafka de hotel-search está atrasado.
+- El conteo puede devolver estado pendiente (`SearchCountPending`) si el consumidor de Kafka de hotel-search está atrasado.
 
 ## Roadmap
 
 - [x] Semana 1: esqueleto, endpoint de chat, tests, Docker Compose
-- [x] Semana 2: tool calling contra hotel-search (validación, timeouts, reintentos selectivos)
+- [x] Semana 2: tool calling contra hotel-search (validación, timeouts, reintentos selectivos, estado pendiente, Spring AI + Failsafe + CI)
 - [ ] Semana 3: RAG sobre un catálogo sintético con pgvector
 - [ ] Semana 4: evaluación (casos esperados, acierto de herramienta, hit@k)
 - [ ] Semana 5: observabilidad (tokens, latencia, costo) y defensas contra prompt injection
