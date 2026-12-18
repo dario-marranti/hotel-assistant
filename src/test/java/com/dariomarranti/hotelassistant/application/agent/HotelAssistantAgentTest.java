@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -471,5 +472,54 @@ class HotelAssistantAgentTest {
         assertThat(llmCalls.get()).isEqualTo(1);
 
         verify(gateway).getCount(SEARCH_ID);
+    }
+
+    @Test
+    void shouldStopExecutionImmediatelyWhenGetSearchCountReturnsPendingResult() throws Exception {
+        // Arrange
+        LlmClient llmClient = mock(LlmClient.class);
+        HotelAssistantAgent agent = new HotelAssistantAgent(
+                llmClient,
+                toolExecutor,
+                resultSerializer,
+                CLOCK
+        );
+
+        ToolCall getSearchCountCall = new ToolCall(
+                "call-get-search-count-1",
+                "get_search_count",
+                "{\"searchId\":\"" + SEARCH_ID + "\"}"
+        );
+
+        LlmReply firstReplyWithToolCall = new LlmReply(
+                "",
+                List.of(getSearchCountCall),
+                120,
+                25
+        );
+
+        when(llmClient.complete(any(), any(), any()))
+                .thenReturn(firstReplyWithToolCall);
+        when(gateway.getCount(SEARCH_ID))
+                .thenReturn(new SearchCountPending(SEARCH_ID));
+
+        // Act
+        AgentResult result = agent.execute(
+                "¿Cuántos hoteles hay en la búsqueda " + SEARCH_ID + "?"
+        );
+
+        // Assert
+        verify(llmClient, times(1)).complete(any(), any(), any());
+        verify(gateway, times(1)).getCount(SEARCH_ID);
+        verifyNoMoreInteractions(llmClient);
+
+        assertThat(result.reply()).isEqualTo(
+                "El conteo de la búsqueda todavía no está disponible. "
+                        + "Podés intentarlo nuevamente más tarde."
+        );
+        assertThat(result.inputTokens()).isEqualTo(120);
+        assertThat(result.outputTokens()).isEqualTo(25);
+        assertThat(result.toolsUsed()).containsExactly("get_search_count");
+        assertThat(result.registeredSearchId()).isNull();
     }
 }
