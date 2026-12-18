@@ -58,7 +58,7 @@ class AnthropicLlmClientTest {
                          "usage":{"input_tokens":10,"output_tokens":5}}
                         """, MediaType.APPLICATION_JSON));
 
-        LlmReply reply = client.complete("sistema", MESSAGES);
+        LlmReply reply = client.complete("sistema", MESSAGES, List.of());
 
         assertThat(reply.text()).isEqualTo("Hola, ¿en qué te ayudo?");
         assertThat(reply.inputTokens()).isEqualTo(10);
@@ -70,7 +70,7 @@ class AnthropicLlmClientTest {
     void translatesProviderErrorsIntoLlmUnavailable() {
         server.expect(requestTo("http://localhost/v1/messages")).andRespond(withServerError());
 
-        assertThatThrownBy(() -> client.complete("sistema", MESSAGES))
+        assertThatThrownBy(() -> client.complete("sistema", MESSAGES, List.of()))
                 .isInstanceOf(LlmUnavailableException.class);
     }
 
@@ -78,7 +78,7 @@ class AnthropicLlmClientTest {
     void failsClearlyWhenTheApiKeyIsMissing() {
         AnthropicLlmClient noKey = new AnthropicLlmClient(RestClient.builder().build(), props(""));
 
-        assertThatThrownBy(() -> noKey.complete("sistema", MESSAGES))
+        assertThatThrownBy(() -> noKey.complete("sistema", MESSAGES, List.of()))
                 .isInstanceOf(LlmUnavailableException.class)
                 .hasMessageContaining("ANTHROPIC_API_KEY");
     }
@@ -89,7 +89,7 @@ class AnthropicLlmClientTest {
                 .andRespond(withSuccess("{\"content\":[],\"usage\":{\"input_tokens\":1,\"output_tokens\":0}}",
                         MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> client.complete("sistema", MESSAGES))
+        assertThatThrownBy(() -> client.complete("sistema", MESSAGES, List.of()))
                 .isInstanceOf(LlmUnavailableException.class);
     }
 }

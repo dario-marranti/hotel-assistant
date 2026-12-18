@@ -4,6 +4,7 @@ import com.dariomarranti.hotelassistant.application.LlmUnavailableException;
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
+import com.dariomarranti.hotelassistant.domain.ToolSpec;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
@@ -27,9 +28,12 @@ public class AnthropicLlmClient implements LlmClient {
     }
 
     @Override
-    public LlmReply complete(String systemPrompt, List<ChatMessage> messages) {
+    public LlmReply complete(String systemPrompt, List<ChatMessage> messages, List<ToolSpec> tools) {
         if (props.apiKey() == null || props.apiKey().isBlank()) {
             throw new LlmUnavailableException("ANTHROPIC_API_KEY no está configurada", null);
+        }
+        if (tools != null && !tools.isEmpty()) {
+            throw new UnsupportedOperationException("AnthropicLlmClient aún no soporta tool calling");
         }
 
         Map<String, Object> body = Map.of(
