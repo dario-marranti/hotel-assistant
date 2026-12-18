@@ -15,7 +15,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -428,40 +427,31 @@ class HotelAssistantAgentTest {
 
     @Test
     void stopsExecutionWhenSearchCountIsPending() {
+
         // Given
-        String searchId = "550e8400-e29b-41d4-a716-446655440000";
-
         ToolCall toolCall = new ToolCall(
-                "call-1",
+                "call_1",
                 "get_search_count",
-                """
-                {"searchId":"%s"}
-                """.formatted(searchId)
+                "{\"searchId\":\"" + SEARCH_ID + "\"}"
         );
 
-        LlmReply llmReply = new LlmReply(
-                null,
-                20,
-                10,
-                List.of(toolCall)
+        when(gateway.getCount(SEARCH_ID))
+                .thenReturn(new SearchCountPending(SEARCH_ID));
+
+        AtomicInteger llmCalls = new AtomicInteger();
+
+        HotelAssistantAgent agent = createAgent(
+                (systemPrompt, messages, specs) -> {
+                    llmCalls.incrementAndGet();
+
+                    return new LlmReply(
+                            "",
+                            List.of(toolCall),
+                            20,
+                            10
+                    );
+                }
         );
-
-        SearchCountPendingResult pendingResult =
-                new SearchCountPendingResult(searchId);
-
-        when(llmClient.complete(
-                anyString(),
-                anyList(),
-                anyList()
-        )).thenReturn(llmReply);
-
-        when(toolExecutor.execute(toolCall))
-                .thenReturn(pendingResult);
-
-        when(resultSerializer.serialize(pendingResult))
-                .thenReturn("""
-                    {"status":"pending","searchId":"%s"}
-                    """.formatted(searchId));
 
         // When
         AgentResult result = agent.execute(
@@ -478,12 +468,8 @@ class HotelAssistantAgentTest {
         assertThat(result.inputTokens()).isEqualTo(20);
         assertThat(result.outputTokens()).isEqualTo(10);
 
-        verify(llmClient, times(1)).complete(
-                anyString(),
-                anyList(),
-                anyList()
-        );
+        assertThat(llmCalls.get()).isEqualTo(1);
 
-        verify(toolExecutor, times(1)).execute(toolCall);
+        verify(gateway).getCount(SEARCH_ID);
     }
 }
