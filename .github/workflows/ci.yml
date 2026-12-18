@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      run_ollama_parity:
+        description: "Ejecutar LlmAdapterParityIntegrationTest contra Ollama"
+        type: boolean
+        default: false
+      ollama_model:
+        description: "Modelo de Ollama"
+        type: string
+        default: "llama3.1:8b"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_OPTS: "-Dmaven.repo.local=${{ github.workspace }}/.m2/repository"
+
+jobs:
+  unit-tests:
+    name: Offline unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Run offline test suite
+        run: mvn -B -ntp test
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report-${{ github.run_id }}
+          path: target/site/jacoco/
+          if-no-files-found: ignore
+
+  ollama-parity:
+    name: Ollama parity (Failsafe)
+    needs: unit-tests
+    if: github.event_name == 'workflow_dispatch' && inputs.run_ollama_parity == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Install and start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve >/tmp/ollama.log 2>&1 &
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:11434/api/tags >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/ollama.log >&2
+            exit 1
+          fi
+          ollama pull "${{ inputs.ollama_model }}"
+
+      - name: Run Failsafe parity test
+        env:
+          OLLAMA_INTEGRATION_ENABLED: "true"
+        run: mvn -B -ntp -Dit.test=LlmAdapterParityIntegrationTest verify -DfailIfNoTests=true
+
+      - name: Upload Failsafe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failsafe-reports-${{ github.run_id }}
+          path: target/failsafe-reports/
+          if-no-files-found: ignore
