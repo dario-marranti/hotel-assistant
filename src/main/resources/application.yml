@@ -1,6 +1,33 @@
 spring:
   application:
     name: hotel-assistant
+
+  datasource:
+    url: jdbc:postgresql://${PGVECTOR_HOST:localhost}:${PGVECTOR_PORT:5433}/hotel_assistant
+    username: ${PGVECTOR_USER:assistant}
+    password: ${PGVECTOR_PASSWORD:assistant}
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_CHAT_MODEL:llama3.1:8b}
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+        table-name: hotel_catalog_vectors
+
+assistant:
+  rag:
+    seed-on-startup: ${RAG_SEED_ON_STARTUP:true}
+    top-k: 4
+    min-score: 0.65
   mvc:
     problemdetails:
       enabled: true

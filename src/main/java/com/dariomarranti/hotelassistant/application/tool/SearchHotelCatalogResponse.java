@@ -1,4 +1,8 @@
 package com.dariomarranti.hotelassistant.application.tool;
 
-public class SearchHotelCatalogResponse {
+import java.util.List;
+
+public record SearchHotelCatalogResponse(
+        List<CatalogSnippet> results
+) {
 }

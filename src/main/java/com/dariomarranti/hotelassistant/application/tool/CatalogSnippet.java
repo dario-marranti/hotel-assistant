@@ -1,4 +1,10 @@
 package com.dariomarranti.hotelassistant.application.tool;
 
-public class CatalogSnippet {
+public record CatalogSnippet(
+        String id,
+        String hotelId,
+        String category,
+        String content,
+        double score
+) {
 }

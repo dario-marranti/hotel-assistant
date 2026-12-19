@@ -1,0 +1,31 @@
+spring:
+  main:
+    banner-mode: off
+  sql:
+    init:
+      mode: never
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        enabled: false
+        options:
+          model: llama3.1:8b
+      embedding:
+        enabled: false
+        options:
+          model: nomic-embed-text
+    vectorstore:
+      pgvector:
+        initialize-schema: false
+
+assistant:
+  rag:
+    pgvector:
+      enabled: false
+    seed-on-startup: false
+    top-k: 4
+    min-score: 0.65

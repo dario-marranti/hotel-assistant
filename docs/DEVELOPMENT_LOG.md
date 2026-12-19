@@ -1,27 +1,21 @@
-## 2026-12-17 — Control de resultados pending en HotelAssistantAgent
+## 2026-12-19 — Cierre de Semana 3: RAG con pgvector y estabilización de suite
 
-**Componente:** `HotelAssistantAgent`
+**Componente:** `ToolExecutor`, `HotelAssistantAgent`, `HotelAssistantAgentTest`
 
-**Contexto:** Durante la revisión del ciclo de tool calling se identificó que un resultado `SearchCountPendingResult` provocaba una nueva consulta al LLM. El modelo podía solicitar nuevamente `get_search_count`, generando consultas redundantes.
+**Contexto:** Cierre de la tercera semana incorporando búsqueda de catálogo con `pgvector` y alineando los tests unitarios del agente con los contratos vigentes de `application/tool` y `domain`.
 
-**Decisión relacionada:** ADR — Detener el ciclo del agente ante resultados pending.
+**Decisión relacionada:** ADR — Búsqueda de catálogo por RAG en `ToolExecutor` vía `HotelCatalogSearchPort`.
 
 **Cambios implementados:**
-- Se incorporó el reconocimiento explícito de `SearchCountPendingResult`.
-- Se interrumpe inmediatamente el ciclo de tool calling al recibir un resultado pendiente.
-- Se devuelve una respuesta controlada en español.
-- Se evita realizar llamadas adicionales al LLM.
-- Se conservan los tokens consumidos y las herramientas utilizadas.
+- Alineación de `HotelAssistantAgentTest` con `@Mock ToolExecutor` y constructores reales (`CatalogSearchResult`, `RegisterSearchResult`, `SearchCountPendingResult`, `SearchCountFoundResult`, `ToolExecutionFailure`).
+- Verificación de `verify(toolExecutor, never()).execute(any())` en respuestas directas sin ejecución de herramientas.
+- Actualización de documentación de cierre de semana 3 en `README.md` y `DECISIONS.md`.
 
 **Validaciones realizadas:**
-- Test `stopsExecutionWhenSearchCountIsPending`: verifica la interrupción del ciclo.
-- Se verificó que no se realicen llamadas adicionales al LLM.
-- Se verificó que `get_search_count` se ejecute una sola vez.
-- Se verificó el contenido de la respuesta.
-- Suite completa ejecutada mediante `mvn test`.
+- Suite offline ejecutada con `mvn -B -ntp -o test`.
 
 **Resultado:**
-- Tests ejecutados: 75.
+- Tests ejecutados: 69.
 - Failures: 0.
 - Errors: 0.
 - Skipped: 0.

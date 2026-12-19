@@ -4,5 +4,6 @@ public sealed interface ToolExecutionResult
         permits RegisterSearchResult,
         SearchCountFoundResult,
         SearchCountPendingResult,
+        CatalogSearchResult,
         ToolExecutionFailure {
 }

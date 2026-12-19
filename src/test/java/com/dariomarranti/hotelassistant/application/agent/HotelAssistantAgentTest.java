@@ -1,525 +1,199 @@
 package com.dariomarranti.hotelassistant.application.agent;
 
-import com.dariomarranti.hotelassistant.application.port.out.HotelSearchGateway;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
+
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
-import com.dariomarranti.hotelassistant.application.tool.*;
-import com.dariomarranti.hotelassistant.domain.*;
+import com.dariomarranti.hotelassistant.application.tool.CatalogSearchResult;
+import com.dariomarranti.hotelassistant.application.tool.RegisterSearchResult;
+import com.dariomarranti.hotelassistant.application.tool.SearchCountFoundResult;
+import com.dariomarranti.hotelassistant.application.tool.SearchCountPendingResult;
+import com.dariomarranti.hotelassistant.application.tool.ToolExecutionFailure;
+import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResultSerializer;
+import com.dariomarranti.hotelassistant.application.tool.ToolExecutor;
+import com.dariomarranti.hotelassistant.application.tool.ToolFailureType;
+import com.dariomarranti.hotelassistant.domain.ChatMessage;
+import com.dariomarranti.hotelassistant.domain.SearchCountResult;
+import com.dariomarranti.hotelassistant.domain.ToolCall;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
+@ExtendWith(MockitoExtension.class)
 class HotelAssistantAgentTest {
 
-    private static final Clock CLOCK = Clock.fixed(
+    private static final String SEARCH_ID = "a3f1c2d4-5e6f-7890-abcd-ef1234567890";
+    private static final Clock FIXED_CLOCK = Clock.fixed(
             Instant.parse("2027-01-15T12:00:00Z"),
             ZoneOffset.UTC
     );
 
-    private static final String SEARCH_ID =
-            "a3f1c2d4-5e6f-7890-abcd-ef1234567890";
+    @Mock
+    private LlmClient llmClient;
 
-    private HotelSearchGateway gateway;
+    @Mock
     private ToolExecutor toolExecutor;
+
     private ToolExecutionResultSerializer resultSerializer;
-    private ObjectMapper objectMapper;
+    private HotelAssistantAgent agent;
 
     @BeforeEach
     void setUp() {
-        gateway = mock(HotelSearchGateway.class);
-        objectMapper = new ObjectMapper();
-
-        toolExecutor = new ToolExecutor(gateway, objectMapper);
-        resultSerializer = new ToolExecutionResultSerializer(objectMapper);
+        resultSerializer = new ToolExecutionResultSerializer(new ObjectMapper());
+        agent = new HotelAssistantAgent(llmClient, toolExecutor, resultSerializer, FIXED_CLOCK);
     }
 
-    private HotelAssistantAgent createAgent(LlmClient llmClient) {
-        return new HotelAssistantAgent(
-                llmClient,
-                toolExecutor,
-                resultSerializer,
-                CLOCK
-        );
+    @Test
+    void formatsCurrentDateInSystemPrompt() {
+        assertThat(agent.systemPrompt()).contains("Hoy es 15/01/2027.");
     }
 
     @Test
     void answersDirectlyWhenNoToolIsNeeded() {
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply("Check-in desde las 15:00.", List.of(), 10, 5));
 
-        // Given
-        AtomicReferenceHolder holder = new AtomicReferenceHolder();
+        AgentResult result = agent.execute("¿A qué hora es el check-in?");
 
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    holder.systemPrompt = systemPrompt;
-                    holder.offeredTools = specs;
-                    return new LlmReply("Hola", 12, 3);
-                }
-        );
-
-        // When
-        AgentResult result = agent.execute("¿Tienen pileta?");
-
-        // Then
-        assertThat(result.reply()).isEqualTo("Hola");
-        assertThat(result.inputTokens()).isEqualTo(12);
-        assertThat(result.outputTokens()).isEqualTo(3);
+        assertThat(result.reply()).isEqualTo("Check-in desde las 15:00.");
         assertThat(result.toolsUsed()).isEmpty();
         assertThat(result.registeredSearchId()).isNull();
-
-        assertThat(holder.systemPrompt).contains("15/01/2027");
-
-        assertThat(holder.offeredTools)
-                .extracting(ToolSpec::name)
-                .containsExactly(
-                        ToolExecutor.REGISTER_SEARCH,
-                        ToolExecutor.GET_SEARCH_COUNT
-                );
-
-        verifyNoInteractions(gateway);
+        verify(toolExecutor, never()).execute(any());
     }
 
     @Test
-    void executesToolCallAndFeedsResultBackToModel() {
+    void executesCatalogToolAndFeedsSerializedResultBackToModel() {
+        ToolCall call = new ToolCall("call-1", "search_hotel_catalog", "{\"query\":\"desayuno\",\"hotelId\":\"HTL-01\"}");
+        when(toolExecutor.specs()).thenReturn(List.of());
+        when(toolExecutor.execute(call)).thenReturn(new CatalogSearchResult("desayuno", "HTL-01", List.of()));
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply(null, List.of(call), 12, 8))
+                .thenReturn(new LlmReply("No hay datos confirmados de desayuno.", List.of(), 20, 10));
 
-        // Given
-        when(gateway.getCount(SEARCH_ID)).thenReturn(new SearchCountFound(
-                new SearchCountResult(
-                        SEARCH_ID,
-                        "1234aBc",
-                        "2027-12-29",
-                        "2027-12-31",
-                        List.of(30, 29),
-                        2
-                )
-        ));
+        AgentResult result = agent.execute("¿Horario de desayuno?");
 
-        List<List<ChatMessage>> seenMessages = new ArrayList<>();
+        assertThat(result.reply()).isEqualTo("No hay datos confirmados de desayuno.");
+        assertThat(result.toolsUsed()).containsExactly("search_hotel_catalog");
+        assertThat(result.inputTokens()).isEqualTo(32);
+        assertThat(result.outputTokens()).isEqualTo(18);
 
-        Iterator<LlmReply> replies = List.of(
-                new LlmReply(
-                        "",
-                        List.of(new ToolCall(
-                                "call_1",
-                                "get_search_count",
-                                "{\"searchId\":\"" + SEARCH_ID + "\"}"
-                        )),
-                        20,
-                        8
-                ),
-                new LlmReply("Se hizo 2 veces.", 40, 6)
-        ).iterator();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    seenMessages.add(messages);
-                    return replies.next();
-                }
-        );
-
-        // When
-        AgentResult result = agent.execute(
-                "¿Cuántas veces se hizo esa búsqueda?"
-        );
-
-        // Then
-        assertThat(result.reply()).isEqualTo("Se hizo 2 veces.");
-        assertThat(result.toolsUsed())
-                .containsExactly("get_search_count");
-
-        assertThat(result.inputTokens()).isEqualTo(60);
-        assertThat(result.outputTokens()).isEqualTo(14);
-
-        assertThat(result.registeredSearchId()).isNull();
-
-        List<ChatMessage> secondCall = seenMessages.get(1);
-
-        assertThat(secondCall).hasSize(3);
-        assertThat(secondCall.get(1).toolCalls()).hasSize(1);
-
-        assertThat(secondCall.get(2).role())
-                .isEqualTo(ChatMessage.Role.TOOL);
-
-        assertThat(secondCall.get(2).toolCallId())
-                .isEqualTo("call_1");
-
-        assertThat(secondCall.get(2).content())
-                .contains("\"count\":2");
-
-        verify(gateway).getCount(SEARCH_ID);
-    }
-
-    @Test
-    void registersSearchAndReturnsRegisteredSearchId() {
-
-        // Given
-        when(gateway.registerSearch(any(SearchParams.class)))
-                .thenReturn(SEARCH_ID);
-
-        Iterator<LlmReply> replies = List.of(
-                new LlmReply(
-                        "",
-                        List.of(new ToolCall(
-                                "call_1",
-                                "register_search",
-                                """
-                                {
-                                  "hotelId": "1234aBc",
-                                  "checkIn": "29/12/2027",
-                                  "checkOut": "31/12/2027",
-                                  "ages": [30, 29, 1, 3]
-                                }
-                                """
-                        )),
-                        20,
-                        8
-                )
-
-        ).iterator();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> replies.next()
-        );
-
-        // When
-        AgentResult result = agent.execute("Registrá una búsqueda.");
-
-        // Then
-        assertThat(result.reply()).isNull();
-
-        assertThat(result.registeredSearchId())
-                .isEqualTo(SEARCH_ID);
-
-        assertThat(result.toolsUsed())
-                .containsExactly("register_search");
-
-        assertThat(result.inputTokens()).isEqualTo(20);
-        assertThat(result.outputTokens()).isEqualTo(8);
-
-
-        verify(gateway).registerSearch(any(SearchParams.class));
-
-        // El conteo ahora es responsabilidad del workflow.
-        verify(gateway, never()).getCount(any());
-    }
-
-    @Test
-    void doesNotRegisterSearchWhenArgumentsAreInvalid() {
-
-        // Given
-        Iterator<LlmReply> replies = List.of(
-                new LlmReply(
-                        "",
-                        List.of(new ToolCall(
-                                "call_1",
-                                "register_search",
-                                """
-                                {
-                                  "hotelId": "1234aBc",
-                                  "checkIn": "29/12/2027",
-                                  "checkOut": "31/12/2027"
-                                }
-                                """
-                        )),
-                        20,
-                        8
-                ),
-                new LlmReply(
-                        "Faltan datos para registrar la búsqueda.",
-                        30,
-                        4
-                )
-        ).iterator();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> replies.next()
-        );
-
-        // When
-        AgentResult result = agent.execute("Registrá una búsqueda.");
-
-        // Then
-        assertThat(result.reply())
-                .isEqualTo("Faltan datos para registrar la búsqueda.");
-
-        assertThat(result.registeredSearchId()).isNull();
-
-        assertThat(result.toolsUsed())
-                .containsExactly("register_search");
-
-        verify(gateway, never()).registerSearch(any());
-        verify(gateway, never()).getCount(any());
-    }
-
-    @Test
-    void stopsAfterMaximumNumberOfToolRounds() {
-
-        // Given
-        AtomicInteger calls = new AtomicInteger();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    int currentCall = calls.incrementAndGet();
-
-                    if (currentCall <= HotelAssistantAgent.MAX_TOOL_ROUNDS) {
-                        assertThat(specs).isNotEmpty();
-                    } else {
-                        assertThat(specs).isEmpty();
-                    }
-
-                    return new LlmReply(
-                            "",
-                            List.of(new ToolCall(
-                                    "call_" + currentCall,
-                                    "unknown_tool",
-                                    "{}"
-                            )),
-                            5,
-                            2
-                    );
-                }
-        );
-
-        // When
-        AgentResult result = agent.execute("hola");
-
-        // Then
-        assertThat(result.reply())
-                .isEqualTo(HotelAssistantAgent.FALLBACK_REPLY);
-
-        assertThat(calls.get())
-                .isEqualTo(HotelAssistantAgent.MAX_LLM_CALLS);
-
-        assertThat(result.inputTokens()).isEqualTo(25);
-        assertThat(result.outputTokens()).isEqualTo(10);
-    }
-
-    @Test
-    void generatesFinalResponseUsingWorkflowResult() {
-
-        // Given
-        SearchCountResult search = new SearchCountResult(
-                SEARCH_ID,
-                "1234aBc",
-                "2027-12-29",
-                "2027-12-31",
-                List.of(30, 29, 1, 3),
-                2
-        );
-
-        ToolExecutionResult workflowResult =
-                new SearchCountFoundResult(search);
-
-        AtomicReferenceHolder holder = new AtomicReferenceHolder();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    holder.systemPrompt = systemPrompt;
-                    holder.messages = messages;
-                    holder.offeredTools = specs;
-
-                    return new LlmReply(
-                            "La búsqueda se realizó 2 veces.",
-                            30,
-                            4
-                    );
-                }
-        );
-
-        // When
-        AgentFinalResponseResult result = agent.generateFinalResponse(
-                "Registrá una búsqueda.",
-                workflowResult
-        );
-
-        // Then
-        assertThat(result.reply())
-                .isEqualTo("La búsqueda se realizó 2 veces.");
-
-        assertThat(result.inputTokens()).isEqualTo(30);
-        assertThat(result.outputTokens()).isEqualTo(4);
-
-        assertThat(holder.systemPrompt)
-                .contains("No inventes información");
-
-        assertThat(holder.offeredTools).isEmpty();
-
-        assertThat(holder.messages).hasSize(2);
-
-        assertThat(holder.messages.get(0).content())
-                .isEqualTo("Registrá una búsqueda.");
-
-        assertThat(holder.messages.get(1).content())
-                .contains(SEARCH_ID)
-                .contains("\"count\":2");
-    }
-
-    private static class AtomicReferenceHolder {
-        private String systemPrompt;
-        private List<ToolSpec> offeredTools;
-        private List<ChatMessage> messages;
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ChatMessage>> messagesCaptor = ArgumentCaptor.forClass((Class) List.class);
+        verify(llmClient, times(2)).complete(anyString(), messagesCaptor.capture(), anyList());
+        ChatMessage toolMsg = messagesCaptor.getAllValues().get(1).stream()
+                .filter(m -> "call-1".equals(m.toolCallId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(toolMsg.content()).contains("\"query\":\"desayuno\"", "\"hotelId\":\"HTL-01\"");
     }
 
     @Test
     void returnsImmediatelyAfterSuccessfulRegistration() {
+        ToolCall call = new ToolCall("call-reg", "register_search", "{}");
+        when(toolExecutor.specs()).thenReturn(List.of());
+        when(toolExecutor.execute(call)).thenReturn(new RegisterSearchResult(SEARCH_ID));
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply(null, List.of(call), 15, 10));
 
-        // Given
-        when(gateway.registerSearch(any(SearchParams.class)))
-                .thenReturn(SEARCH_ID);
-
-        AtomicInteger llmCalls = new AtomicInteger();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    llmCalls.incrementAndGet();
-
-                    return new LlmReply(
-                            "",
-                            List.of(new ToolCall(
-                                    "call_1",
-                                    "register_search",
-                                    """
-                                    {
-                                      "hotelId": "1234aBc",
-                                      "checkIn": "29/12/2027",
-                                      "checkOut": "31/12/2027",
-                                      "ages": [30, 29, 1, 3]
-                                    }
-                                    """
-                            )),
-                            20,
-                            8
-                    );
-                }
-        );
-
-        // When
-        AgentResult result = agent.execute("Registrá esta búsqueda");
-
-        // Then
-        assertThat(result.registeredSearchId())
-                .isEqualTo(SEARCH_ID);
+        AgentResult result = agent.execute("Registrá mi búsqueda");
 
         assertThat(result.reply()).isNull();
-
-        assertThat(result.toolsUsed())
-                .containsExactly("register_search");
-
-        assertThat(result.inputTokens()).isEqualTo(20);
-        assertThat(result.outputTokens()).isEqualTo(8);
-
-        assertThat(llmCalls.get()).isEqualTo(1);
-
-        verify(gateway).registerSearch(any(SearchParams.class));
-        verify(gateway, never()).getCount(any());
+        assertThat(result.registeredSearchId()).isEqualTo(SEARCH_ID);
+        assertThat(result.toolsUsed()).containsExactly("register_search");
+        verify(llmClient, times(1)).complete(anyString(), anyList(), anyList());
     }
 
     @Test
-    void stopsExecutionWhenSearchCountIsPending() {
+    void stopsExecutionImmediatelyWhenGetSearchCountReturnsPendingResult() {
+        ToolCall call = new ToolCall("call-cnt", "get_search_count", "{}");
+        when(toolExecutor.specs()).thenReturn(List.of());
+        when(toolExecutor.execute(call)).thenReturn(new SearchCountPendingResult(SEARCH_ID));
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply(null, List.of(call), 10, 6));
 
-        // Given
-        ToolCall toolCall = new ToolCall(
-                "call_1",
-                "get_search_count",
-                "{\"searchId\":\"" + SEARCH_ID + "\"}"
-        );
+        AgentResult result = agent.execute("¿Cuántas veces se buscó?");
 
-        when(gateway.getCount(SEARCH_ID))
-                .thenReturn(new SearchCountPending(SEARCH_ID));
-
-        AtomicInteger llmCalls = new AtomicInteger();
-
-        HotelAssistantAgent agent = createAgent(
-                (systemPrompt, messages, specs) -> {
-                    llmCalls.incrementAndGet();
-
-                    return new LlmReply(
-                            "",
-                            List.of(toolCall),
-                            20,
-                            10
-                    );
-                }
-        );
-
-        // When
-        AgentResult result = agent.execute(
-                "¿Cuántas veces se realizó esta búsqueda?"
-        );
-
-        // Then
-        assertThat(result.reply())
-                .contains("todavía no está disponible");
-
-        assertThat(result.toolsUsed())
-                .containsExactly("get_search_count");
-
-        assertThat(result.inputTokens()).isEqualTo(20);
-        assertThat(result.outputTokens()).isEqualTo(10);
-
-        assertThat(llmCalls.get()).isEqualTo(1);
-
-        verify(gateway).getCount(SEARCH_ID);
-    }
-
-    @Test
-    void shouldStopExecutionImmediatelyWhenGetSearchCountReturnsPendingResult() throws Exception {
-        // Arrange
-        LlmClient llmClient = mock(LlmClient.class);
-        HotelAssistantAgent agent = new HotelAssistantAgent(
-                llmClient,
-                toolExecutor,
-                resultSerializer,
-                CLOCK
-        );
-
-        ToolCall getSearchCountCall = new ToolCall(
-                "call-get-search-count-1",
-                "get_search_count",
-                "{\"searchId\":\"" + SEARCH_ID + "\"}"
-        );
-
-        LlmReply firstReplyWithToolCall = new LlmReply(
-                "",
-                List.of(getSearchCountCall),
-                120,
-                25
-        );
-
-        when(llmClient.complete(any(), any(), any()))
-                .thenReturn(firstReplyWithToolCall);
-        when(gateway.getCount(SEARCH_ID))
-                .thenReturn(new SearchCountPending(SEARCH_ID));
-
-        // Act
-        AgentResult result = agent.execute(
-                "¿Cuántos hoteles hay en la búsqueda " + SEARCH_ID + "?"
-        );
-
-        // Assert
-        verify(llmClient, times(1)).complete(any(), any(), any());
-        verify(gateway, times(1)).getCount(SEARCH_ID);
-        verifyNoMoreInteractions(llmClient);
-
-        assertThat(result.reply()).isEqualTo(
-                "El conteo de la búsqueda todavía no está disponible. "
-                        + "Podés intentarlo nuevamente más tarde."
-        );
-        assertThat(result.inputTokens()).isEqualTo(120);
-        assertThat(result.outputTokens()).isEqualTo(25);
+        assertThat(result.reply()).contains("todavía no está disponible");
         assertThat(result.toolsUsed()).containsExactly("get_search_count");
-        assertThat(result.registeredSearchId()).isNull();
+        verify(llmClient, times(1)).complete(anyString(), anyList(), anyList());
+    }
+
+    @Test
+    void skipsExtraToolCallsInSameRound() {
+        ToolCall first = new ToolCall("call-1", "search_hotel_catalog", "{\"query\":\"wifi\"}");
+        ToolCall second = new ToolCall("call-2", "search_hotel_catalog", "{\"query\":\"parking\"}");
+        when(toolExecutor.specs()).thenReturn(List.of());
+        when(toolExecutor.execute(first)).thenReturn(new CatalogSearchResult("wifi", null, List.of()));
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply(null, List.of(first, second), 10, 10))
+                .thenReturn(new LlmReply("Listo.", List.of(), 20, 8));
+
+        AgentResult result = agent.execute("WiFi y estacionamiento");
+
+        assertThat(result.reply()).isEqualTo("Listo.");
+        assertThat(result.toolsUsed()).containsExactly("search_hotel_catalog");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ChatMessage>> messagesCaptor = ArgumentCaptor.forClass((Class) List.class);
+        verify(llmClient, times(2)).complete(anyString(), messagesCaptor.capture(), anyList());
+        ChatMessage skippedMsg = messagesCaptor.getAllValues().get(1).stream()
+                .filter(m -> "call-2".equals(m.toolCallId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(skippedMsg.content()).contains("Se ejecuta una herramienta por vez");
+    }
+
+    @Test
+    void stopsAfterMaximumToolRoundsAndDisablesToolsOnFinalCall() {
+        ToolCall unknown = new ToolCall("call-loop", "unknown_tool", "{}");
+        when(toolExecutor.specs()).thenReturn(List.of(new com.dariomarranti.hotelassistant.domain.ToolSpec(
+                "search_hotel_catalog", "catálogo", java.util.Map.of()
+        )));
+        when(toolExecutor.execute(unknown))
+                .thenReturn(new ToolExecutionFailure("unknown_tool", ToolFailureType.UNKNOWN_TOOL, "not found"));
+        when(llmClient.complete(anyString(), anyList(), anyList()))
+                .thenReturn(new LlmReply(null, List.of(unknown), 5, 2));
+
+        AgentResult result = agent.execute("Loop");
+
+        assertThat(result.reply()).isEqualTo(HotelAssistantAgent.FALLBACK_REPLY);
+        verify(llmClient, times(HotelAssistantAgent.MAX_TOOL_ROUNDS))
+                .complete(anyString(), anyList(), argThat(specs -> !specs.isEmpty()));
+        verify(llmClient, times(1))
+                .complete(anyString(), anyList(), eq(List.of()));
+    }
+
+    @Test
+    void generatesFinalResponseUsingWorkflowResultWithoutTools() {
+        SearchCountResult count = new SearchCountResult(
+                SEARCH_ID, "HTL-01", "20/01/2027", "22/01/2027", List.of(35), 3L
+        );
+        when(llmClient.complete(anyString(), anyList(), eq(List.of())))
+                .thenReturn(new LlmReply("Búsqueda " + SEARCH_ID + ": 3", List.of(), 18, 9));
+
+        AgentFinalResponseResult result = agent.generateFinalResponse(
+                "¿Cuántas veces se buscó?",
+                new SearchCountFoundResult(count)
+        );
+
+        assertThat(result.reply()).contains(SEARCH_ID, "3");
+        verify(llmClient, times(1)).complete(anyString(), anyList(), eq(List.of()));
     }
 }

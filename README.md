@@ -4,10 +4,8 @@ Asistente conversacional que se apoya en [hotel-search](https://github.com/dario
 integra un LLM local (Ollama) con **tool calling** para registrar búsquedas de hotel y consultar
 cuántas veces se hizo una búsqueda idéntica. Próximas semanas: RAG con pgvector y evaluación medible.
 
-> **Estado: semana 2 de 6.** Chat + tool calling contra hotel-search, con integración de Spring AI (`1.0.9`) y suite de paridad aislada. RAG y evaluación todavía no están implementados.
-
+> **Estado: semana 3 de 6.** Chat + tool calling contra hotel-search (Spring AI `1.0.9`, paridad aislada en Failsafe) y RAG sobre catálogo sintético con pgvector (`search_hotel_catalog`). Evaluación todavía no implementada.
 ## Qué hace hoy
-
 `POST /api/chat` recibe un mensaje en lenguaje natural. Si hace falta, el modelo pide ejecutar una
 de dos herramientas; el código valida los argumentos, llama a hotel-search y le devuelve el resultado
 al modelo para que arme la respuesta. La respuesta incluye las herramientas usadas.
@@ -16,6 +14,8 @@ al modelo para que arme la respuesta. La respuesta incluye las herramientas usad
 |---|---|---|
 | `register_search` | Registra una búsqueda (hotelId, fechas `dd/MM/yyyy`, edades) | `POST /search` |
 | `get_search_count` | Cuántas veces se hizo una búsqueda idéntica | `GET /count?searchId=` |
+| `search_hotel_catalog` | Consulta políticas, servicios, horarios y FAQs del catálogo | `HotelCatalogSearchPort` (`pgvector`) |
+
 
 El asistente no guarda historial: cada request es una conversación nueva.
 
@@ -96,7 +96,7 @@ domain                     ChatMessage, ToolCall, ToolSpec, SearchParams, Search
 
 - [x] Semana 1: esqueleto, endpoint de chat, tests, Docker Compose
 - [x] Semana 2: tool calling contra hotel-search (validación, timeouts, reintentos selectivos, estado pendiente, Spring AI + Failsafe + CI)
-- [ ] Semana 3: RAG sobre un catálogo sintético con pgvector
+- [x] Semana 3: RAG sobre un catálogo sintético con pgvector
 - [ ] Semana 4: evaluación (casos esperados, acierto de herramienta, hit@k)
 - [ ] Semana 5: observabilidad (tokens, latencia, costo) y defensas contra prompt injection
 - [ ] Semana 6: pulido, diagrama y registro de decisiones
