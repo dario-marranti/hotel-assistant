@@ -78,8 +78,8 @@ class PgVectorCatalogAdapterTest {
     @Test
     void upsertAll_shouldPreserveStableIdsAndMetadata() {
         List<CatalogDocument> input = List.of(
-                new CatalogDocument("faq-cancel", "HTL-01", "faq", "Cancelación gratis hasta 24h antes."),
-                new CatalogDocument("spa-hours", "HTL-02", "amenities", "Spa abierto de 08:00 a 21:00.")
+                new CatalogDocument("faq-cancel", "HTL-01", "faq", "Cancelación gratis hasta 24h antes.", Map.of()),
+                new CatalogDocument("spa-hours", "HTL-02", "amenities", "Spa abierto de 08:00 a 21:00.", Map.of())
         );
 
         adapter.upsertAll(input);

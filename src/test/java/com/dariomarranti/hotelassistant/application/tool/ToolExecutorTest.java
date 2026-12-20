@@ -5,7 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort;
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -40,7 +40,7 @@ class ToolExecutorTest {
         assertThat(result).isInstanceOf(CatalogSearchResult.class);
         CatalogSearchResult catalogResult = (CatalogSearchResult) result;
         assertThat(catalogResult.results())
-                .extracting(RetrievedChunk::id, RetrievedChunk::content)
+                .extracting(RetrievedChunk::documentId, RetrievedChunk::content)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("doc-9", "Desayuno 07:00-10:30"));
     }
 }

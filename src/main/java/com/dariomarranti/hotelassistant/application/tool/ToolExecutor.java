@@ -1,7 +1,6 @@
 package com.dariomarranti.hotelassistant.application.tool;
 
 import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort;
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
 import com.dariomarranti.hotelassistant.domain.ToolSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,7 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 @Component
 public class ToolExecutor {
 

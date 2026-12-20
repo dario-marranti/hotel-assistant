@@ -2,7 +2,7 @@ package com.dariomarranti.hotelassistant.application.tool;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;

@@ -1,6 +1,6 @@
 package com.dariomarranti.hotelassistant.application.tool;
 
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import java.util.List;
 
 public record CatalogSearchResult(

@@ -1,10 +1,10 @@
 package com.dariomarranti.hotelassistant.application.tool;
 
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
-import java.util.List;
+
 
 import java.util.Map;
 import java.util.Objects;
@@ -50,7 +50,7 @@ public class ToolExecutionResultSerializer {
 
     private Map<String, Object> toSnippetPayload(RetrievedChunk chunk) {
         Map<String, Object> item = new LinkedHashMap<>();
-        item.put("id", chunk.id());
+        item.put("id", chunk.documentId());
         item.put("hotelId", chunk.hotelId());
         item.put("category", chunk.category());
         item.put("content", chunk.content());
