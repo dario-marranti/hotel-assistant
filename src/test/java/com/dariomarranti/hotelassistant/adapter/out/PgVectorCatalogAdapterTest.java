@@ -1,4 +1,4 @@
-package com.dariomarranti.hotelassistant.adapter.out.vectorstore;
+package com.dariomarranti.hotelassistant.adapter.out;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,8 +6,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.CatalogDocument;
-import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort.RetrievedChunk;
+import com.dariomarranti.hotelassistant.adapter.out.vectorstore.PgVectorCatalogAdapter;
+import com.dariomarranti.hotelassistant.domain.CatalogDocument;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +61,7 @@ class PgVectorCatalogAdapterTest {
         assertThat(captured.getFilterExpression()).isNotNull();
 
         assertThat(result).hasSize(1);
-        assertThat(result.getFirst().id()).isEqualTo("doc-1");
+        assertThat(result.getFirst().documentId()).isEqualTo("doc-1");
         assertThat(result.getFirst().hotelId()).isEqualTo("HTL-01");
         assertThat(result.getFirst().category()).isEqualTo("policy");
         assertThat(result.getFirst().content()).contains("15:00");

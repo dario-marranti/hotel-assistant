@@ -9,6 +9,8 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
+import com.dariomarranti.hotelassistant.domain.CatalogDocument;
 
 public class PgVectorCatalogAdapter implements HotelCatalogSearchPort {
 
