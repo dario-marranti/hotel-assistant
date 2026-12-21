@@ -11,6 +11,7 @@ import com.dariomarranti.hotelassistant.domain.CatalogDocument;
 import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -87,10 +88,35 @@ class PgVectorCatalogAdapterTest {
         verify(vectorStore).add(documentsCaptor.capture());
         List<Document> sent = documentsCaptor.getValue();
         assertThat(sent).hasSize(2);
-        assertThat(sent).extracting(Document::getId).containsExactly("faq-cancel", "spa-hours");
+        // PgVectorStore exige ids UUID: se derivan de forma estable del id de negocio.
+        assertThat(sent).extracting(Document::getId).containsExactly(
+                PgVectorCatalogAdapter.storeId("faq-cancel"),
+                PgVectorCatalogAdapter.storeId("spa-hours"));
+        assertThat(sent).allSatisfy(doc -> assertThat(UUID.fromString(doc.getId())).isNotNull());
         assertThat(sent.getFirst().getMetadata())
+                .containsEntry("docId", "faq-cancel")
                 .containsEntry("hotelId", "HTL-01")
                 .containsEntry("category", "faq");
+    }
+
+    @Test
+    void storeId_shouldBeStableAndDistinctPerBusinessId() {
+        assertThat(PgVectorCatalogAdapter.storeId("a")).isEqualTo(PgVectorCatalogAdapter.storeId("a"));
+        assertThat(PgVectorCatalogAdapter.storeId("a")).isNotEqualTo(PgVectorCatalogAdapter.storeId("b"));
+    }
+
+    @Test
+    void search_shouldReturnTheBusinessIdStoredInMetadata() {
+        Document doc = new Document(
+                PgVectorCatalogAdapter.storeId("faq-cancel"),
+                "Cancelación gratis hasta 24h antes.",
+                Map.of("docId", "faq-cancel", "hotelId", "HTL-01", "category", "faq")
+        );
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc));
+
+        List<RetrievedChunk> result = adapter.search("cancelar", null, 4, 0.65d);
+
+        assertThat(result).extracting(RetrievedChunk::documentId).containsExactly("faq-cancel");
     }
 
     @Test

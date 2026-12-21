@@ -8,7 +8,7 @@ import com.dariomarranti.hotelassistant.application.tool.SearchCountPendingResul
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionFailure;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResult;
 import com.dariomarranti.hotelassistant.application.tool.ToolFailureType;
-import com.dariomarranti.hotelassistant.application.workflow.SearchRegistrationWorkflow;
+import com.dariomarranti.hotelassistant.application.workflow.SearchCountWorkflow;
 import com.dariomarranti.hotelassistant.domain.SearchCountResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,13 +25,13 @@ class ChatServiceTest {
             "a3f1c2d4-5e6f-7890-abcd-ef1234567890";
 
     private HotelAssistantAgent agent;
-    private SearchRegistrationWorkflow workflow;
+    private SearchCountWorkflow workflow;
     private ChatService service;
 
     @BeforeEach
     void setUp() {
         agent = mock(HotelAssistantAgent.class);
-        workflow = mock(SearchRegistrationWorkflow.class);
+        workflow = mock(SearchCountWorkflow.class);
 
         service = new ChatService(agent, workflow);
     }

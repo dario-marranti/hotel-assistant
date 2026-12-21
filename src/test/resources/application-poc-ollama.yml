@@ -1,14 +1,25 @@
+# Perfil del test de paridad: necesita solo Ollama local (sin Postgres).
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
   ai:
     ollama:
       base-url: http://localhost:11434
       chat:
         options:
           model: llama3.1:8b
+    vectorstore:
+      pgvector:
+        initialize-schema: false
 
-hotel-assistant:
-  llm:
-    provider: openai-compatible
-    ollama:
-      model: llama3.1:8b
-      max-tokens: 512
+llm:
+  provider: openai-compatible
+  model: llama3.1:8b
+  max-tokens: 512
+
+assistant:
+  rag:
+    pgvector:
+      enabled: false
+    seed-on-startup: false

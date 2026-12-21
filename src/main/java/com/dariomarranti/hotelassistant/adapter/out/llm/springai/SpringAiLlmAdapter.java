@@ -1,5 +1,6 @@
 package com.dariomarranti.hotelassistant.adapter.out.llm.springai;
 
+import com.dariomarranti.hotelassistant.application.LlmUnavailableException;
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
@@ -48,9 +49,15 @@ public class SpringAiLlmAdapter implements LlmClient {
         List<Message> springMessages = messageMapper.toSpringMessages(systemPrompt, messages);
         ChatOptions requestOptions = buildOptions(tools);
 
-        ChatResponse response = chatModel.call(new Prompt(springMessages, requestOptions));
+        ChatResponse response;
+        try {
+            response = chatModel.call(new Prompt(springMessages, requestOptions));
+        } catch (RuntimeException e) {
+            throw new LlmUnavailableException("Falló la llamada al proveedor de LLM", e);
+        }
+
         if (response == null || response.getResult() == null) {
-            return new LlmReply("", List.of(), 0, 0);
+            throw new LlmUnavailableException("Respuesta vacía del proveedor de LLM", null);
         }
 
         Generation result = response.getResult();

@@ -9,28 +9,24 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_MODEL: ${LLM_MODEL:-llama3.1:8b}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_READ_TIMEOUT: ${LLM_READ_TIMEOUT:-120s}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       HOTEL_SEARCH_URL: ${HOTEL_SEARCH_URL:-http://host.docker.internal:8080}
       HOTEL_SEARCH_READ_TIMEOUT: ${HOTEL_SEARCH_READ_TIMEOUT:-5s}
+      # Dentro de la red de compose la base se alcanza por el nombre del servicio y su puerto interno.
+      PGVECTOR_HOST: pgvector
+      PGVECTOR_PORT: 5432
+      PGVECTOR_USER: ${PGVECTOR_USER:-assistant}
+      PGVECTOR_PASSWORD: ${PGVECTOR_PASSWORD:-assistant}
+      RAG_SEED_ON_STARTUP: ${RAG_SEED_ON_STARTUP:-true}
+    depends_on:
+      pgvector:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  # La base se usa desde la semana 3 (RAG con pgvector).
-  db:
-    image: pgvector/pgvector:pg17
-    environment:
-      POSTGRES_DB: assistant
-      POSTGRES_USER: assistant
-      POSTGRES_PASSWORD: assistant
-    ports:
-      - "5433:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
+  # Catálogo vectorial (RAG). El puerto 5433 del host permite correr la app fuera de Docker.
   pgvector:
     image: pgvector/pgvector:pg16
     container_name: hotel-assistant-pgvector
@@ -50,4 +46,3 @@ services:
 
 volumes:
   pgvector_data:
-  pgdata:

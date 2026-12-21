@@ -17,15 +17,15 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class SearchRegistrationWorkflowTest {
+class SearchCountWorkflowTest {
 
     private HotelSearchGateway hotelSearchGateway;
-    private SearchRegistrationWorkflow workflow;
+    private SearchCountWorkflow workflow;
 
     @BeforeEach
     void setUp() {
         hotelSearchGateway = mock(HotelSearchGateway.class);
-        workflow = new SearchRegistrationWorkflow(hotelSearchGateway);
+        workflow = new SearchCountWorkflow(hotelSearchGateway);
     }
 
     @Test

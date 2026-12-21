@@ -1,21 +1,24 @@
 package com.dariomarranti.hotelassistant.adapter.out.vectorstore;
 
 import com.dariomarranti.hotelassistant.application.port.out.HotelCatalogSearchPort;
+import com.dariomarranti.hotelassistant.domain.CatalogDocument;
+import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
-import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
-import com.dariomarranti.hotelassistant.domain.CatalogDocument;
 
 public class PgVectorCatalogAdapter implements HotelCatalogSearchPort {
 
     private static final String META_HOTEL_ID = "hotelId";
     private static final String META_CATEGORY = "category";
+    private static final String META_DOC_ID = "docId";
 
     private final VectorStore vectorStore;
     private final int defaultTopK;
@@ -66,19 +69,25 @@ public class PgVectorCatalogAdapter implements HotelCatalogSearchPort {
                 .map(this::toAiDocument)
                 .toList();
 
-        // En Spring AI VectorStore, add() con IDs estables actúa como upsert/reemplazo según el store
+        // Con IDs estables, add() reemplaza el documento existente en lugar de duplicarlo.
         vectorStore.add(aiDocuments);
     }
 
     private Document toAiDocument(CatalogDocument doc) {
-        Map<String, Object> metadata = new HashMap<>();
+        Map<String, Object> metadata = new HashMap<>(doc.metadata());
+        metadata.put(META_DOC_ID, doc.id());
         if (doc.hotelId() != null && !doc.hotelId().isBlank()) {
             metadata.put(META_HOTEL_ID, doc.hotelId().trim());
         }
         if (doc.category() != null && !doc.category().isBlank()) {
             metadata.put(META_CATEGORY, doc.category().trim());
         }
-        return new Document(doc.id(), doc.content(), metadata);
+        return new Document(storeId(doc.id()), doc.content(), metadata);
+    }
+
+    /** PgVectorStore guarda el id como UUID: se deriva uno estable a partir del id de negocio. */
+    public static String storeId(String businessId) {
+        return UUID.nameUUIDFromBytes(businessId.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private RetrievedChunk toRetrievedChunk(Document doc) {
@@ -86,6 +95,7 @@ public class PgVectorCatalogAdapter implements HotelCatalogSearchPort {
         String hotelId = Objects.toString(metadata.get(META_HOTEL_ID), "");
         String category = Objects.toString(metadata.get(META_CATEGORY), "");
         double score = doc.getScore() != null ? doc.getScore() : 0.0d;
-        return new RetrievedChunk(doc.getId(), hotelId, category, doc.getText(), score);
+        String id = Objects.toString(metadata.get(META_DOC_ID), doc.getId());
+        return new RetrievedChunk(id, hotelId, category, doc.getText(), score);
     }
 }

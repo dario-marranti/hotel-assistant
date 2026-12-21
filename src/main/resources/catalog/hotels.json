@@ -1,0 +1,74 @@
+[
+  {
+    "id": "htl01-check-in-out",
+    "hotelId": "HTL01",
+    "category": "policy",
+    "content": "Hotel Palermo Central: el check-in es desde las 15:00 y el check-out hasta las 11:00. Se solicita documento de identidad de todos los huéspedes al registrarse."
+  },
+  {
+    "id": "htl01-cancelacion",
+    "hotelId": "HTL01",
+    "category": "policy",
+    "content": "Hotel Palermo Central: la cancelación es gratuita hasta 48 horas antes del ingreso. Pasado ese plazo se cobra la primera noche."
+  },
+  {
+    "id": "htl01-mascotas",
+    "hotelId": "HTL01",
+    "category": "policy",
+    "content": "Hotel Palermo Central: se aceptan mascotas de hasta 10 kg con un cargo de 15 USD por estadía. No pueden quedarse solas en la habitación."
+  },
+  {
+    "id": "htl01-desayuno",
+    "hotelId": "HTL01",
+    "category": "amenities",
+    "content": "Hotel Palermo Central: el desayuno buffet se sirve de 07:00 a 10:30 todos los días y está incluido en la tarifa."
+  },
+  {
+    "id": "htl01-estacionamiento",
+    "hotelId": "HTL01",
+    "category": "amenities",
+    "content": "Hotel Palermo Central: el estacionamiento cubierto cuesta 12 USD por día y debe reservarse con anticipación. Hay cupo limitado."
+  },
+  {
+    "id": "htl01-wifi",
+    "hotelId": "HTL01",
+    "category": "amenities",
+    "content": "Hotel Palermo Central: el Wi-Fi es gratuito en todo el hotel. En las habitaciones la velocidad es de hasta 300 Mbps."
+  },
+  {
+    "id": "htl02-check-in-out",
+    "hotelId": "HTL02",
+    "category": "policy",
+    "content": "Hotel Costa Serena: el check-in es desde las 14:00 y el check-out hasta las 12:00. Con aviso previo se puede solicitar late check-out hasta las 15:00, sujeto a disponibilidad."
+  },
+  {
+    "id": "htl02-cancelacion",
+    "hotelId": "HTL02",
+    "category": "policy",
+    "content": "Hotel Costa Serena: la cancelación es gratuita hasta 7 días antes del ingreso. Entre 7 días y 24 horas antes se cobra el 50% de la estadía."
+  },
+  {
+    "id": "htl02-mascotas",
+    "hotelId": "HTL02",
+    "category": "policy",
+    "content": "Hotel Costa Serena: no se admiten mascotas, salvo perros de asistencia debidamente acreditados."
+  },
+  {
+    "id": "htl02-spa",
+    "hotelId": "HTL02",
+    "category": "amenities",
+    "content": "Hotel Costa Serena: el spa abre de 09:00 a 21:00. Los masajes requieren reserva previa y el acceso a la pileta climatizada es gratuito para huéspedes."
+  },
+  {
+    "id": "htl02-pileta",
+    "hotelId": "HTL02",
+    "category": "amenities",
+    "content": "Hotel Costa Serena: la pileta exterior funciona de 08:00 a 20:00 y la climatizada de 09:00 a 21:00. Se proveen toallas sin cargo."
+  },
+  {
+    "id": "htl02-traslados",
+    "hotelId": "HTL02",
+    "category": "amenities",
+    "content": "Hotel Costa Serena: ofrece traslado desde y hacia el aeropuerto por 35 USD por trayecto. Se reserva con 24 horas de anticipación."
+  }
+]
