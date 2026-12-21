@@ -1,23 +1,14 @@
-## ADR: Búsqueda de catálogo por RAG en `ToolExecutor` vía `HotelCatalogSearchPort`
+## `DECISIONS.md`
 
-**Fecha:** 2026-12-19  
-**Estado:** Aceptada
+```markdown
+### ADR-W3-02: `RetrievedChunk` en dominio y `CatalogDocument` de 5 argumentos
+* **Estado:** Aceptada
+* **Contexto:** Tras el refactor de `HotelCatalogSearchPort`, convivían referencias a `HotelCatalogSearchPort.RetrievedChunk` y constructores desactualizados de `CatalogDocument`.
+* **Decisión:** Estandarizar `com.dariomarranti.hotelassistant.domain.RetrievedChunk` (5 componentes, sin `metadata`) y alinear `PgVectorCatalogAdapter`, `ToolExecutor`, `ToolExecutionResultSerializer`, `CatalogSearchResult` y sus tests.
+* **Consecuencia:** Compilación limpia y cierre de Semana 3 con 69 tests en verde y reporte JaCoCo.
 
-### Contexto
-
-Para responder consultas de políticas, servicios, horarios y FAQs sin depender de `hotel-search`, se incorporó búsqueda semántica sobre un catálogo sintético respaldado por `pgvector`. Acoplar `HotelSearchGateway` al ciclo de catálogo mezclaba responsabilidades de disponibilidad/conteo con recuperación documental.
-
-### Decisión
-
-Delegar la herramienta `search_hotel_catalog` a `HotelCatalogSearchPort` (con parámetros acotados de `top-k` y umbral mínimo de similitud) y desacoplar `ToolExecutor` de `HotelSearchGateway` en su constructor actual.
-
-### Justificación
-
-- Separar con claridad el puerto de catálogo RAG del adaptador HTTP de `hotel-search`.
-- Serializar resultados de catálogo (`CatalogSearchResult`) y fallos (`ToolExecutionFailure`) bajo el mismo contrato `ToolExecutionResult`.
-- Mantener pruebas unitarias de `HotelAssistantAgent` aisladas del wiring concreto de herramientas.
-
-### Consecuencias
-
-- `ToolExecutor` recibe `HotelCatalogSearchPort`, `ObjectMapper`, `defaultTopK` y `defaultMinScore`.
-- `HotelAssistantAgentTest` valida el bucle del agente con `@Mock ToolExecutor` y los records reales de `application/tool`.
+### ADR-W4-01: Harness de evaluación offline en `src/test` con reporte en `target/`
+* **Estado:** Aceptada (en evolución)
+* **Contexto:** Evaluar selección de tools, validaciones y recuperación RAG exige un gate determinístico sin depender de Ollama ni de `hotel-search` en CI.
+* **Decisión:** Mantener `EvalDataset`, `EvalCase`, `EvalReport` y `OfflineEvaluationHarnessTest` en `src/test/java/.../eval/`, cargar casos desde `src/test/resources/eval/week4-cases.json` y escribir `target/eval-report.json` (ignorado en Git).
+* **Consecuencia:** El artefacto de producción no absorbe clases de evaluación; el cableado real con `HotelAssistantAgent` queda como siguiente corte.

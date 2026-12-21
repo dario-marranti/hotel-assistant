@@ -1,24 +1,12 @@
-## 2026-12-19 — Cierre de Semana 3: RAG con pgvector y estabilización de suite
+### 2026-12-20 — Cierre de Semana 3 y arranque de Semana 4
 
-**Componente:** `ToolExecutor`, `HotelAssistantAgent`, `HotelAssistantAgentTest`
-
-**Contexto:** Cierre de la tercera semana incorporando búsqueda de catálogo con `pgvector` y alineando los tests unitarios del agente con los contratos vigentes de `application/tool` y `domain`.
-
-**Decisión relacionada:** ADR — Búsqueda de catálogo por RAG en `ToolExecutor` vía `HotelCatalogSearchPort`.
-
-**Cambios implementados:**
-- Alineación de `HotelAssistantAgentTest` con `@Mock ToolExecutor` y constructores reales (`CatalogSearchResult`, `RegisterSearchResult`, `SearchCountPendingResult`, `SearchCountFoundResult`, `ToolExecutionFailure`).
-- Verificación de `verify(toolExecutor, never()).execute(any())` en respuestas directas sin ejecución de herramientas.
-- Actualización de documentación de cierre de semana 3 en `README.md` y `DECISIONS.md`.
-
-**Validaciones realizadas:**
-- Suite offline ejecutada con `mvn -B -ntp -o test`.
-
-**Resultado:**
-- Tests ejecutados: 69.
-- Failures: 0.
-- Errors: 0.
-- Skipped: 0.
-- Build: SUCCESS.
-
-**Estado:** Implementado y validado.
+* **Cierre Semana 3:**
+    * Corregida la regresión de compilación tras el refactor de `HotelCatalogSearchPort` (`RetrievedChunk` de dominio y `CatalogDocument` con `Map.of()` como 5.º argumento en `PgVectorCatalogAdapterTest`).
+    * Verificada la rama `dev` con 69 tests en verde, 0 fallos y reporte JaCoCo (`0.8.12`) generado.
+* **Arranque Semana 4 (`week4`):**
+    * Creado el schema de evaluación (`EvalDataset`, `EvalCase`, `EvalReport`), `OfflineEvaluationHarnessTest` y el dataset inicial `src/test/resources/eval/week4-cases.json`.
+    * Primera corrida offline persistiendo `target/eval-report.json` (`4/4` casos en el simulador inicial; suite total en 70 tests antes de reubicar las clases de `eval` a `src/test`).
+* **Pendientes inmediatos:**
+    * Mover `Eval*.java` de `src/main` a `src/test` (si aún no se aplicó) y eliminar el duplicado de `week4-cases.json` bajo `src/test/java`.
+    * Sustituir `simulateCase` por `HotelAssistantAgent` + `ToolExecutor` con fakes de `LlmClient`, `HotelSearchGateway` y `HotelCatalogSearchPort`.
+    * Ampliar `week4-cases.json` con casos multi-hotel, ambiguos, fuera de catálogo y errores de edades.

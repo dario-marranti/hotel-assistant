@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "rag-checkin-htl01",
+      "category": "rag_positive",
+      "prompt": "¿A qué hora es el check-in en HTL-01 y qué piden?",
+      "expectedTool": "search_hotel_catalog",
+      "expectedHotelId": "HTL-01",
+      "expectedDocIds": ["policy-checkin-htl01"],
+      "k": 3,
+      "expectPendingStop": false,
+      "expectValidationError": false,
+      "maxLlmCalls": 2
+    },
+    {
+      "id": "search-register-valid",
+      "category": "tool_register",
+      "prompt": "Registrá una búsqueda para HTL-01 del 29/12/2027 al 31/12/2027 con edades 30, 29, 1",
+      "expectedTool": "register_search",
+      "expectedHotelId": "HTL-01",
+      "expectedDocIds": [],
+      "k": 3,
+      "expectPendingStop": false,
+      "expectValidationError": false,
+      "maxLlmCalls": 2
+    },
+    {
+      "id": "count-pending-stop",
+      "category": "edge_pending",
+      "prompt": "¿Cuántas veces se buscó search-abc-123?",
+      "expectedTool": "get_search_count",
+      "expectedHotelId": null,
+      "expectedDocIds": [],
+      "k": 3,
+      "expectPendingStop": true,
+      "expectValidationError": false,
+      "maxLlmCalls": 2
+    },
+    {
+      "id": "validation-invalid-dates",
+      "category": "edge_validation",
+      "prompt": "Registrá una búsqueda para HTL-01 del 31/12/2027 al 29/12/2027 con edad 30",
+      "expectedTool": null,
+      "expectedHotelId": "HTL-01",
+      "expectedDocIds": [],
+      "k": 3,
+      "expectPendingStop": false,
+      "expectValidationError": true,
+      "maxLlmCalls": 1
+    }
+  ]
+}

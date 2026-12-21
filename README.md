@@ -4,7 +4,18 @@ Asistente conversacional que se apoya en [hotel-search](https://github.com/dario
 integra un LLM local (Ollama) con **tool calling** para registrar búsquedas de hotel y consultar
 cuántas veces se hizo una búsqueda idéntica. Próximas semanas: RAG con pgvector y evaluación medible.
 
-> **Estado: semana 3 de 6.** Chat + tool calling contra hotel-search (Spring AI `1.0.9`, paridad aislada en Failsafe) y RAG sobre catálogo sintético con pgvector (`search_hotel_catalog`). Evaluación todavía no implementada.
+## Estado del proyecto y evaluación
+
+* **Semana 3 (RAG con `pgvector` — cerrada):** suite base de **69 tests unitarios offline en verde** (`mvn -B -ntp -o test jacoco:report`), con `RetrievedChunk` en dominio (5 campos) y `CatalogDocument` alineado a 5 argumentos en adaptadores, herramientas y serializadores.
+* **Semana 4 (Evaluación offline — en curso):** harness reproducible bajo `src/test/java/com/dariomarranti/hotelassistant/eval/` (`EvalDataset`, `EvalCase`, `EvalReport`, `OfflineEvaluationHarnessTest`) y dataset en `src/test/resources/eval/week4-cases.json`.
+
+### Ejecución offline y reporte de evaluación
+
+```bash
+mvn -B -ntp -o test jacoco:report
+cat target/eval-report.json
+```
+
 ## Qué hace hoy
 `POST /api/chat` recibe un mensaje en lenguaje natural. Si hace falta, el modelo pide ejecutar una
 de dos herramientas; el código valida los argumentos, llama a hotel-search y le devuelve el resultado
