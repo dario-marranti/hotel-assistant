@@ -426,9 +426,10 @@ class ToolExecutorTest {
     }
 
     @Test
-    void exposesBothToolSpecsWithRequiredFields() {
-        assertThat(executor.specs()).hasSize(2);
-        assertThat(executor.specs().get(0).parameters()).containsKey("required");
+    void everyToolSpecDeclaresItsRequiredFields() {
+        assertThat(executor.specs())
+                .hasSize(3)
+                .allSatisfy(spec -> assertThat(spec.parameters()).containsKey("required"));
     }
 
     // ---------------- search_hotel_catalog ----------------

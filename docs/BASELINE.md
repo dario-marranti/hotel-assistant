@@ -20,11 +20,10 @@ curl localhost:8081/actuator/health
 
 Requisitos externos para probar de punta a punta: Ollama con `llama3.1:8b` y `nomic-embed-text`, y hotel-search en `:8080`.
 
-## Qué NO está verificado (se armó sin Maven ni Docker)
+## Estado de verificación
 
-* La primera corrida de `mvn verify`: el código se revisó por sintaxis y la lógica de `ToolExecutor` y del serializador se ejecutó contra stubs de Jackson, pero **ningún test JUnit se corrió**.
-* `ApplicationContextTest` es el test con más probabilidad de pedir un ajuste en la primera corrida (depende de qué autoconfiguraciones desactiva el perfil `test`).
-* `docker compose` no se levantó.
+* **Verificado en una corrida real de `mvn clean verify` (2026-12-23):** compila, y `ApplicationContextTest` pasa (el grafo de beans completo se arma). La suite quedó en 117 tests; la única falla de esa corrida fue un test heredado que afirmaba que había 2 herramientas (`exposesBothToolSpecsWithRequiredFields`), corregido en el commit siguiente.
+* **No verificado:** `docker compose up` (no se levantó), el flujo de punta a punta con Ollama y hotel-search reales, y los tests de integración de Failsafe (se omiten sin Ollama).
 
 ## Dependencia con hotel-search
 

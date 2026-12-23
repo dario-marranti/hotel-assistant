@@ -21,4 +21,4 @@
 * **Decisión:** el modelo ya **no** controla `minScore` en `search_hotel_catalog`; el umbral lo fija `assistant.rag.min-score`. `topK` queda acotado a 10.
 * **Configuración:** `application.yml` sin bloques mal anidados (`assistant.mvc`, `assistant.ai`); `LLM_PROVIDER` ahora gobierna la selección real del cliente; `docker-compose.yml` con un solo Postgres, host/puertos correctos dentro de Docker y `depends_on`.
 * **Tests:** restaurados los tests originales de `ToolExecutor` y del serializador (el de `found` ahora exige conteo numérico), más casos del catálogo; nuevo `ApplicationContextTest`, que falla si falta un bean.
-* **Estado de verificación:** ver `docs/BASELINE.md`. Pendiente de la primera corrida de `mvn verify` en una máquina con Maven.
+* **Estado de verificación:** primera corrida real de `mvn clean verify` con 117 tests; `ApplicationContextTest` en verde. Detalle y pendientes en `docs/BASELINE.md`.
