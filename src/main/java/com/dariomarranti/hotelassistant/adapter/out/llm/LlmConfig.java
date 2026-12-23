@@ -9,16 +9,16 @@ import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
 
+/**
+ * Cliente OpenAI-compatible (Ollama, OpenAI, etc.) con los timeouts de llm.connect-timeout y llm.read-timeout.
+ * Qué cliente usa la aplicación lo decide LlmAdapterConfiguration (hotel-assistant.llm.provider).
+ */
 @Configuration
 @EnableConfigurationProperties(LlmProperties.class)
 public class LlmConfig {
 
-    @Bean
-    LlmClient llmClient(LlmProperties props) {
-        if (!"openai-compatible".equals(props.provider())) {
-            throw new IllegalStateException(
-                    "llm.provider inválido: '" + props.provider() + "' (único soportado: 'openai-compatible')");
-        }
+    @Bean("openAiCompatibleLlmClient")
+    LlmClient openAiCompatibleLlmClient(LlmProperties props) {
         HttpClient http = HttpClient.newBuilder()
                 .connectTimeout(props.connectTimeout())
                 .build();

@@ -6,6 +6,8 @@ spring:
     url: jdbc:postgresql://${PGVECTOR_HOST:localhost}:${PGVECTOR_PORT:5433}/hotel_assistant
     username: ${PGVECTOR_USER:assistant}
     password: ${PGVECTOR_PASSWORD:assistant}
+
+  # Spring AI: embeddings del catálogo (RAG) y, si hotel-assistant.llm.provider=spring-ai, el chat.
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
@@ -20,29 +22,30 @@ spring:
         initialize-schema: true
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 768
+        dimensions: 768   # debe coincidir con el modelo de embeddings (nomic-embed-text = 768)
         table-name: hotel_catalog_vectors
 
+# RAG sobre políticas, servicios y FAQs
 assistant:
   rag:
-    seed-on-startup: ${RAG_SEED_ON_STARTUP:true}
+    # PENDIENTE: todavía no hay carga de documentos; mientras tanto el catálogo responde vacío.
+    seed-on-startup: ${RAG_SEED_ON_STARTUP:false}
     top-k: 4
-    min-score: 0.65
-  mvc:
-    problemdetails:
-      enabled: true
-  ai:
-    ollama:
-      base-url: http://localhost:11434
-      chat:
-        options:
-          model: llama3.1
-# Por defecto usa Ollama local (sin API key). Para Anthropic ver README.
+    min-score: 0.65   # sin calibrar: ajustarlo con la evaluación (semana 4)
+
 # 8081 para no chocar con hotel-search (8080)
 server:
   port: ${SERVER_PORT:8081}
 
-# Por defecto usa Ollama local (sin API key).
+# Qué cliente de LLM usa el agente: openai-compatible (por defecto) | spring-ai
+hotel-assistant:
+  llm:
+    provider: ${LLM_PROVIDER:openai-compatible}
+    ollama:
+      model: ${OLLAMA_CHAT_MODEL:llama3.1:8b}
+      max-tokens: 512
+
+# Cliente OpenAI-compatible (Ollama por defecto, sin API key)
 llm:
   provider: ${LLM_PROVIDER:openai-compatible}
   api-key: ${LLM_API_KEY:}
@@ -51,15 +54,6 @@ llm:
   max-tokens: 512
   connect-timeout: 5s
   read-timeout: ${LLM_READ_TIMEOUT:120s}
-
-
-
-hotel-assistant:
-  llm:
-    provider: openai-compatible
-    ollama:
-      model: llama3.1
-      max-tokens: 512
 
 # Servicio hotel-search (https://github.com/dario-marranti/hotel-search)
 hotel-search:

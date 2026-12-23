@@ -13,7 +13,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.web.client.RestClient;
 
 @Configuration
 @EnableConfigurationProperties(LlmPocProperties.class)
@@ -53,16 +52,6 @@ public class LlmAdapterConfiguration {
             SpringAiToolMapper toolMapper,
             OllamaOptions ollamaOptions) {
         return new SpringAiLlmAdapter(chatModel, messageMapper, toolMapper, ollamaOptions);
-    }
-
-    @Bean("openAiCompatibleLlmClient")
-    public LlmClient openAiCompatibleLlmClient(
-            RestClient.Builder restClientBuilder,
-            LlmProperties llmProperties) {
-        RestClient restClient = restClientBuilder
-                .baseUrl(llmProperties.baseUrl())
-                .build();
-        return new OpenAiCompatibleLlmClient(restClient, llmProperties);
     }
 
     @Bean
