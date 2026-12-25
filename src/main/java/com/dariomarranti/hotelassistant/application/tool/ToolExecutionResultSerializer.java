@@ -3,41 +3,43 @@ package com.dariomarranti.hotelassistant.application.tool;
 import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+
 import java.util.LinkedHashMap;
-
-
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/** Convierte el resultado de una herramienta en el JSON que se le devuelve al modelo. */
+@Component
 public class ToolExecutionResultSerializer {
 
     private final ObjectMapper objectMapper;
 
     public ToolExecutionResultSerializer(ObjectMapper objectMapper) {
-        this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
+        this.objectMapper = objectMapper;
     }
 
     public String serialize(ToolExecutionResult result) {
-        Objects.requireNonNull(result, "result must not be null");
+        Objects.requireNonNull(result, "result no puede ser null");
 
-        Map<String, Object> payload = switch (result) {
-            case CatalogSearchResult catalog -> toCatalogPayload(catalog);
-            case RegisterSearchResult registration -> toRegistrationPayload(registration);
-            case SearchCountFoundResult found -> toFoundPayload(found);
-            case SearchCountPendingResult pending -> toPendingPayload(pending);
-            case ToolExecutionFailure failure -> toFailurePayload(failure);
-        };
+        Object payload = result instanceof CatalogSearchResult catalog ? toCatalogPayload(catalog) : result;
 
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Failed to serialize ToolExecutionResult", ex);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("No se pudo serializar el resultado de la herramienta", e);
         }
     }
 
+    /**
+     * Al modelo solo le llega lo que necesita para responder: la consulta, el filtro de hotel aplicado y,
+     * por cada fragmento, su contenido y su origen. El score y el identificador técnico del fragmento
+     * quedan afuera para que no los repita al usuario.
+     */
     private Map<String, Object> toCatalogPayload(CatalogSearchResult catalog) {
-        var results = catalog.results().stream()
-                .map(this::toSnippetPayload)
+        List<Map<String, Object>> results = catalog.results().stream()
+                .map(this::toSnippet)
                 .toList();
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -48,40 +50,11 @@ public class ToolExecutionResultSerializer {
         return payload;
     }
 
-    private Map<String, Object> toSnippetPayload(RetrievedChunk chunk) {
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("id", chunk.documentId());
-        item.put("hotelId", chunk.hotelId());
-        item.put("category", chunk.category());
-        item.put("content", chunk.content());
-        item.put("score", chunk.score());
-        return item;
-    }
-
-    private Map<String, Object> toRegistrationPayload(RegisterSearchResult registration) {
-        // Completá con los campos reales de RegisterSearchResult en tu repo.
-        return Map.of("status", "registered", "searchId", registration.searchId());
-    }
-
-    private Map<String, Object> toFoundPayload(SearchCountFoundResult found) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("status", "found");
-        payload.put("searchId", found.search());
-        payload.put("count", found.status()); // o el accessor real de tu record
-        return payload;
-    }
-
-    private Map<String, Object> toPendingPayload(SearchCountPendingResult pending) {
-        // Completá con los campos reales de SearchCountPendingResult en tu repo.
-        return Map.of("status", "pending");
-    }
-
-    private Map<String, Object> toFailurePayload(ToolExecutionFailure failure) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("status", "error");
-        payload.put("tool", failure.toolName());
-        payload.put("failureType", failure.failureType().name());
-        payload.put("message", failure.message());
-        return payload;
+    private Map<String, Object> toSnippet(RetrievedChunk chunk) {
+        Map<String, Object> snippet = new LinkedHashMap<>();
+        snippet.put("hotelId", chunk.hotelId());
+        snippet.put("category", chunk.category());
+        snippet.put("content", chunk.content());
+        return snippet;
     }
 }

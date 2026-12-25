@@ -1,7 +1,9 @@
 spring:
   application:
     name: hotel-assistant
-
+  mvc:
+    problemdetails:
+      enabled: true
   datasource:
     url: jdbc:postgresql://${PGVECTOR_HOST:localhost}:${PGVECTOR_PORT:5433}/hotel_assistant
     username: ${PGVECTOR_USER:assistant}
@@ -11,38 +13,25 @@ spring:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         options:
-          model: ${OLLAMA_CHAT_MODEL:llama3.1:8b}
+          model: ${LLM_MODEL:llama3.1:8b}
       embedding:
         options:
-          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+          model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
     vectorstore:
       pgvector:
         initialize-schema: true
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 768
+        # Debe coincidir con el modelo de embeddings (bge-m3 = 1024). Si cambia, hay que recrear la tabla.
+        dimensions: 1024
         table-name: hotel_catalog_vectors
 
-assistant:
-  rag:
-    seed-on-startup: ${RAG_SEED_ON_STARTUP:true}
-    top-k: 4
-    min-score: 0.65
-  mvc:
-    problemdetails:
-      enabled: true
-  ai:
-    ollama:
-      base-url: http://localhost:11434
-      chat:
-        options:
-          model: llama3.1
-# Por defecto usa Ollama local (sin API key). Para Anthropic ver README.
 # 8081 para no chocar con hotel-search (8080)
 server:
   port: ${SERVER_PORT:8081}
 
-# Por defecto usa Ollama local (sin API key).
+# Proveedor de LLM: "openai-compatible" (por defecto, cualquier API con formato OpenAI; Ollama local
+# no requiere API key) o "spring-ai" (Ollama vía Spring AI; usa spring.ai.ollama.* para la conexión).
 llm:
   provider: ${LLM_PROVIDER:openai-compatible}
   api-key: ${LLM_API_KEY:}
@@ -52,14 +41,15 @@ llm:
   connect-timeout: 5s
   read-timeout: ${LLM_READ_TIMEOUT:120s}
 
-
-
-hotel-assistant:
-  llm:
-    provider: openai-compatible
-    ollama:
-      model: llama3.1
-      max-tokens: 512
+# Catálogo de políticas y servicios (RAG). Los embeddings requieren Ollama; el almacén, Postgres con pgvector.
+assistant:
+  rag:
+    pgvector:
+      enabled: ${RAG_PGVECTOR_ENABLED:true}
+    seed-on-startup: ${RAG_SEED_ON_STARTUP:true}
+    top-k: 4
+    # Calibrado con bge-m3 (ver docs/architecture/DECISIONS.md, ADR-W4-02).
+    min-score: 0.55
 
 # Servicio hotel-search (https://github.com/dario-marranti/hotel-search)
 hotel-search:

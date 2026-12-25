@@ -4,66 +4,49 @@ import com.dariomarranti.hotelassistant.application.agent.AgentFinalResponseResu
 import com.dariomarranti.hotelassistant.application.agent.AgentResult;
 import com.dariomarranti.hotelassistant.application.agent.HotelAssistantAgent;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResult;
-import com.dariomarranti.hotelassistant.application.workflow.SearchRegistrationWorkflow;
-
+import com.dariomarranti.hotelassistant.application.tool.ToolExecutor;
+import com.dariomarranti.hotelassistant.application.workflow.SearchCountWorkflow;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Orquesta una conversación: el agente decide y ejecuta herramientas; si registró una búsqueda,
+ * el conteo se consulta por un workflow determinístico y el modelo solo redacta la respuesta final.
+ */
 @Service
 public class ChatService {
 
     private final HotelAssistantAgent agent;
-    private final SearchRegistrationWorkflow searchRegistrationWorkflow;
+    private final SearchCountWorkflow searchCountWorkflow;
 
-    public ChatService(
-            HotelAssistantAgent agent,
-            SearchRegistrationWorkflow searchRegistrationWorkflow
-    ) {
+    public ChatService(HotelAssistantAgent agent, SearchCountWorkflow searchCountWorkflow) {
         this.agent = agent;
-        this.searchRegistrationWorkflow = searchRegistrationWorkflow;
+        this.searchCountWorkflow = searchCountWorkflow;
     }
 
     public ChatResult chat(String userMessage) {
-
-        // Primera etapa: ejecutar el agente.
         AgentResult agentResult = agent.execute(userMessage);
 
-        // Si no hubo registro, devolver directamente el resultado.
         if (agentResult.registeredSearchId() == null) {
-            return toChatResult(agentResult);
+            return new ChatResult(
+                    agentResult.reply(),
+                    agentResult.inputTokens(),
+                    agentResult.outputTokens(),
+                    agentResult.toolsUsed());
         }
 
-        // Segunda etapa: ejecutar el workflow.
-        ToolExecutionResult workflowResult =
-                searchRegistrationWorkflow.execute(
-                        agentResult.registeredSearchId()
-                );
+        ToolExecutionResult countResult = searchCountWorkflow.execute(agentResult.registeredSearchId());
+        AgentFinalResponseResult finalResponse = agent.generateFinalResponse(userMessage, countResult);
 
-        // Tercera etapa: generar respuesta final.
-        AgentFinalResponseResult finalResponse =
-                agent.generateFinalResponse(userMessage, workflowResult);
-
-        // Acumular herramientas utilizadas.
         List<String> toolsUsed = new ArrayList<>(agentResult.toolsUsed());
-        toolsUsed.add("get_search_count");
+        toolsUsed.add(ToolExecutor.GET_SEARCH_COUNT);
 
-        // Construir resultado final.
         return new ChatResult(
                 finalResponse.reply(),
                 agentResult.inputTokens() + finalResponse.inputTokens(),
                 agentResult.outputTokens() + finalResponse.outputTokens(),
-                toolsUsed
-        );
-    }
-
-    private ChatResult toChatResult(AgentResult result) {
-        return new ChatResult(
-                result.reply(),
-                result.inputTokens(),
-                result.outputTokens(),
-                result.toolsUsed()
-        );
+                toolsUsed);
     }
 }

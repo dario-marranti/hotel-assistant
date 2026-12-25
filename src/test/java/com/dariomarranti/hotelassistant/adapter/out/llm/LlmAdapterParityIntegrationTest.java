@@ -1,14 +1,20 @@
 package com.dariomarranti.hotelassistant.adapter.out.llm;
 
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiLlmAdapter;
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiMessageMapper;
+import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiToolMapper;
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
 import com.dariomarranti.hotelassistant.domain.ToolSpec;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.ollama.api.OllamaOptions;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -22,13 +28,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfEnvironmentVariable(named = "OLLAMA_INTEGRATION_ENABLED", matches = "true")
 class LlmAdapterParityIntegrationTest {
 
+    // Con llm.provider=openai-compatible el contexto expone el cliente HTTP; el de Spring AI se arma
+    // a mano con el mismo ChatModel, para poder comparar los dos contra el mismo Ollama.
     @Autowired
-    @Qualifier("springAiLlmClient")
-    private LlmClient springAiClient;
+    private LlmClient openAiCompatibleClient;
 
     @Autowired
-    @Qualifier("openAiCompatibleLlmClient")
-    private LlmClient openAiCompatibleClient;
+    private ChatModel chatModel;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private LlmProperties props;
+
+    private LlmClient springAiClient;
+
+    @BeforeEach
+    void setUp() {
+        OllamaOptions options = OllamaOptions.builder()
+                .model(props.model())
+                .internalToolExecutionEnabled(false)
+                .build();
+        springAiClient = new SpringAiLlmAdapter(
+                chatModel, new SpringAiMessageMapper(), new SpringAiToolMapper(objectMapper), options);
+    }
 
     @Test
     void comparesTextReplyAndTokenUsageAgainstLocalOllama() {

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
@@ -39,7 +39,9 @@ jobs:
           cache: maven
 
       - name: Run offline test suite
-        run: mvn -B -ntp test
+        # verify (y no test) para que JaCoCo genere el reporte; el test de paridad con Ollama
+        # se omite si OLLAMA_INTEGRATION_ENABLED no vale "true".
+        run: mvn -B -ntp verify
 
       - name: Upload JaCoCo report
         if: always()

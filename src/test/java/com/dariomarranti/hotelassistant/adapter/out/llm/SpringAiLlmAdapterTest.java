@@ -3,6 +3,7 @@ package com.dariomarranti.hotelassistant.adapter.out.llm;
 import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiLlmAdapter;
 import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiMessageMapper;
 import com.dariomarranti.hotelassistant.adapter.out.llm.springai.SpringAiToolMapper;
+import com.dariomarranti.hotelassistant.application.LlmUnavailableException;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
 import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
@@ -151,11 +152,20 @@ class SpringAiLlmAdapterTest {
     }
 
     @Test
-    void returnsEmptyReplyWhenResponseOrResultIsNull() {
+    void failsWithLlmUnavailableWhenResponseIsNull() {
         when(chatModel.call(any(Prompt.class))).thenReturn(null);
 
-        LlmReply reply = adapter.complete("Sistema", List.of(ChatMessage.user("Hola")), null);
+        assertThatThrownBy(() -> adapter.complete("Sistema", List.of(ChatMessage.user("Hola")), null))
+                .isInstanceOf(LlmUnavailableException.class);
+    }
 
-        assertThat(reply).isEqualTo(new LlmReply("", List.of(), 0, 0));
+    @Test
+    void translatesProviderFailuresToLlmUnavailable() {
+        RuntimeException providerFailure = new RuntimeException("connection refused");
+        when(chatModel.call(any(Prompt.class))).thenThrow(providerFailure);
+
+        assertThatThrownBy(() -> adapter.complete("Sistema", List.of(ChatMessage.user("Hola")), null))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasCause(providerFailure);
     }
 }

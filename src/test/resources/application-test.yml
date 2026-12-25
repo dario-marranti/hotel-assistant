@@ -1,3 +1,4 @@
+# Perfil para tests que levantan el contexto sin Postgres ni Ollama.
 spring:
   main:
     banner-mode: off
@@ -8,16 +9,9 @@ spring:
     exclude:
       - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
   ai:
-    ollama:
-      base-url: http://localhost:11434
-      chat:
-        enabled: false
-        options:
-          model: llama3.1:8b
-      embedding:
-        enabled: false
-        options:
-          model: nomic-embed-text
+    model:
+      chat: none
+      embedding: none
     vectorstore:
       pgvector:
         initialize-schema: false
@@ -27,5 +21,3 @@ assistant:
     pgvector:
       enabled: false
     seed-on-startup: false
-    top-k: 4
-    min-score: 0.65

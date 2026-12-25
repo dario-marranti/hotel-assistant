@@ -75,7 +75,7 @@ Conservar temporalmente `OpenAiCompatibleLlmClient` como adaptador secundario/re
 * **Conservar `OpenAiCompatibleLlmClient` si se cumple al menos uno:**
   * Incidencias en producción o staging atribuibles a `SpringAiLlmAdapter` / `OllamaChatModel` sin workaround limpio.
   * Dependencia de gateways o proveedores `/v1` con contratos que Spring AI no normaliza igual.
-  * Necesidad de fallback rápido por `hotel-assistant.llm.provider`.
+  * Necesidad de fallback rápido por `llm.provider`.
 * **Reemplazar / retirar `OpenAiCompatibleLlmClient` si se cumplen todos:**
   * Paridad sostenida en `LlmAdapterParityIntegrationTest` (y suites equivalentes contra el proveedor objetivo) sin parches durante al menos dos ciclos o releases.
   * Cobertura funcional completa (*tool calling* manual, manejo de errores y métricas de tokens) verificada en el proveedor final.
@@ -85,4 +85,13 @@ Conservar temporalmente `OpenAiCompatibleLlmClient` como adaptador secundario/re
 
 * El puerto `LlmClient` permanece sin cambios y la conmutación sigue siendo reversible por configuración.
 * Los tests de paridad permanecen aislados en Failsafe (`verify`) para no afectar `mvn test` offline.
-* Si se retira `OpenAiCompatibleLlmClient`, se limpiarán las propiedades asociadas de `LlmPocProperties`.
+* Si se retira `OpenAiCompatibleLlmClient`, se limpiarán sus propiedades asociadas en `LlmProperties`.
+
+### Actualización (2026-12-20)
+
+* La selección del adaptador se hace con una única propiedad, `llm.provider`: `openai-compatible` (valor por defecto) o `spring-ai`. Se eliminó el segundo namespace `hotel-assistant.llm` y `LlmPocProperties`; ambos adaptadores usan `llm.model` y `llm.max-tokens`.
+* Solo un `LlmClient` está activo por vez (`LlmConfig` y `SpringAiLlmConfig`, ambos condicionales). Antes había hasta cinco beans y el cliente por defecto se construía sin los timeouts de `llm.*`.
+* `LlmAdapterParityIntegrationTest` arma el adaptador de Spring AI a mano a partir del `ChatModel`, para poder comparar los dos contra el mismo Ollama.
+* El valor por defecto sigue siendo `openai-compatible`, lo que contradice la intención original de esta decisión (Spring AI como principal). Para promover Spring AI basta cambiar `matchIfMissing` entre las dos configuraciones y el valor por defecto de `LLM_PROVIDER`. Pendiente de decidir.
+* Se retiró `AnthropicLlmClient`: no estaba conectado a ninguna configuración.
+* `SpringAiLlmAdapter` traduce los fallos del proveedor y las respuestas vacías a `LlmUnavailableException` (HTTP 503), igual que el adaptador HTTP.
