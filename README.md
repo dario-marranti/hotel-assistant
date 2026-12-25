@@ -47,7 +47,7 @@ Necesitás cuatro cosas corriendo: Ollama (chat y embeddings), Postgres con pgve
 ```bash
 ollama serve
 ollama pull llama3.1:8b
-ollama pull nomic-embed-text
+ollama pull bge-m3
 ```
 
 En el repo de hotel-search: `docker compose up --build`. Después, acá (levanta también pgvector):
@@ -62,6 +62,9 @@ Sin Docker para la app: `docker compose up -d pgvector` y `mvn spring-boot:run`.
 Al arrancar se carga el catálogo sintético (`src/main/resources/catalog/hotels.json`, hoteles `HTL01` y `HTL02`)
 si `RAG_SEED_ON_STARTUP=true`. Es idempotente. Si Ollama o Postgres no están listos, el seed falla con un
 warning y el asistente sigue funcionando, sin catálogo.
+
+> **Si venías de otro modelo de embeddings** (por ejemplo `nomic-embed-text`, 768 dimensiones), la tabla de pgvector
+> tiene otro tamaño de vector y el seed falla. Recreala: `docker compose down -v && docker compose up -d pgvector`.
 
 ## Tests y CI
 

@@ -16,13 +16,14 @@ spring:
           model: ${LLM_MODEL:llama3.1:8b}
       embedding:
         options:
-          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+          model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
     vectorstore:
       pgvector:
         initialize-schema: true
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 768
+        # Debe coincidir con el modelo de embeddings (bge-m3 = 1024). Si cambia, hay que recrear la tabla.
+        dimensions: 1024
         table-name: hotel_catalog_vectors
 
 # 8081 para no chocar con hotel-search (8080)
@@ -47,7 +48,8 @@ assistant:
       enabled: ${RAG_PGVECTOR_ENABLED:true}
     seed-on-startup: ${RAG_SEED_ON_STARTUP:true}
     top-k: 4
-    min-score: 0.65
+    # Calibrado con bge-m3 (ver docs/architecture/DECISIONS.md, ADR-W4-02).
+    min-score: 0.55
 
 # Servicio hotel-search (https://github.com/dario-marranti/hotel-search)
 hotel-search:

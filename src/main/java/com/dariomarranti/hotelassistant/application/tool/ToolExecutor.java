@@ -62,7 +62,7 @@ public class ToolExecutor {
             HotelCatalogSearchPort catalog,
             ObjectMapper mapper,
             @Value("${assistant.rag.top-k:4}") int catalogTopK,
-            @Value("${assistant.rag.min-score:0.65}") double catalogMinScore) {
+            @Value("${assistant.rag.min-score:0.55}") double catalogMinScore) {
         this.gateway = gateway;
         this.catalog = catalog;
         this.mapper = mapper;

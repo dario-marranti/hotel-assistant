@@ -27,3 +27,11 @@
 * **Validaciones realizadas:** el parche se preparó sin acceso a Maven; solo se compilaron las capas `domain` y `application` contra stubs. **Pendiente: `mvn verify` completo.**
 * **Para la semana 4:** el harness actual simula las decisiones. Con el `ToolExecutor` restaurado ya puede cablearse al agente real con fakes de `LlmClient`, `HotelSearchGateway` y `HotelCatalogSearchPort`. Además, el dataset usa ids como `HTL-01`, que `register_search` rechaza (hotelId alfanumérico): hay que alinearlo.
 
+### 2026-12-22 — Calibración de la recuperación del catálogo
+
+* **Contexto:** una consulta de catálogo sin hotel (`¿Hasta qué hora es el check-out?`) devolvió `status=empty` en producción. Con el texto literal del usuario los dos hoteles puntuaban 0,70 a 0,71, así que la consulta armada por el modelo debió ser otra.
+* **Hecho:** se agregó `CatalogRetrievalCalibrationIntegrationTest` (se corre a demanda con `OLLAMA_INTEGRATION_ENABLED=true`) y se midieron 31 consultas con `nomic-embed-text` y `bge-m3`, con y sin prefijos de tarea.
+* **Hallazgos:** con `nomic-embed-text` las consultas telegráficas caen bajo 0,65; `bge-m3` ubica el documento correcto primero en 24/24 consultas y separa mejor lo que está del catálogo de lo que no. Los prefijos no ayudan. Detalle y tabla en ADR-W4-02.
+* **Cambio:** modelo de embeddings `bge-m3`, `dimensions: 1024`, `min-score: 0.55`.
+* **Pendiente:** validar de punta a punta con el agente real (¿rechaza el modelo de chat los fragmentos irrelevantes que pasan el umbral?) y repetir la calibración con un catálogo más grande.
+

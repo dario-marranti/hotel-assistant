@@ -2,7 +2,9 @@ package com.dariomarranti.hotelassistant.application.agent;
 
 import com.dariomarranti.hotelassistant.application.port.out.LlmClient;
 import com.dariomarranti.hotelassistant.application.port.out.LlmReply;
+import com.dariomarranti.hotelassistant.application.tool.CatalogSearchResult;
 import com.dariomarranti.hotelassistant.application.tool.RegisterSearchResult;
+import com.dariomarranti.hotelassistant.application.tool.SearchCountFoundResult;
 import com.dariomarranti.hotelassistant.application.tool.SearchCountPendingResult;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionFailure;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResult;
@@ -60,6 +62,9 @@ public class HotelAssistantAgent {
             que algo se registró o se contó si la herramienta falló.
             Si search_hotel_catalog devuelve status "empty", decí que no tenés esa información confirmada
             y sugerí consultar en recepción; no inventes políticas.
+            Si la persona no indicó un hotel y los fragmentos son de más de un hotel, decí qué informa cada
+            uno (nombrándolos) o preguntá cuál le interesa; nunca des por hecho un solo hotel.
+            Si los fragmentos responden la pregunta, respondela directamente, sin sugerir consultar en recepción.
             Respondé con el contenido de los fragmentos del catálogo, sin mencionar nombres de herramientas
             ni identificadores técnicos.
             """;
@@ -199,7 +204,9 @@ public class HotelAssistantAgent {
                 if (i == 0) {
 
                     toolsUsed.add(call.name());
+                    long toolStart = System.nanoTime();
                     ToolExecutionResult executionResult = toolExecutor.execute(call);
+                    long toolLatencyMs = Duration.ofNanos(System.nanoTime() - toolStart).toMillis();
 
                     if (executionResult instanceof SearchCountPendingResult) {
                         log.info("tool_execution_stopped name={} reason=pending", call.name());
@@ -215,9 +222,9 @@ public class HotelAssistantAgent {
                     result = resultSerializer.serialize(executionResult);
 
                     if (executionResult instanceof ToolExecutionFailure failure) {
-                        log.warn("tool_error name={} failureType={}", call.name(), failure.failureType());
+                        log.warn("tool_error name={} failureType={} latencyMs={}", call.name(), failure.failureType(), toolLatencyMs);
                     } else {
-                        log.info("tool_executed name={}", call.name());
+                        log.info("tool_executed name={} status={} latencyMs={}", call.name(), statusOf(executionResult), toolLatencyMs);
 
                         if (executionResult instanceof RegisterSearchResult registration) {
                             registeredSearchId = registration.searchId();
@@ -249,6 +256,17 @@ public class HotelAssistantAgent {
                 List.copyOf(toolsUsed),
                 registeredSearchId
         );
+    }
+
+    /** Estado legible del resultado de una herramienta, solo para el log (nunca incluye datos del usuario). */
+    private static String statusOf(ToolExecutionResult result) {
+        return switch (result) {
+            case CatalogSearchResult catalog -> catalog.results().isEmpty() ? "empty" : "found";
+            case RegisterSearchResult registration -> "registered";
+            case SearchCountFoundResult found -> "found";
+            case SearchCountPendingResult pending -> "pending";
+            case ToolExecutionFailure failure -> "error";
+        };
     }
 
     public AgentFinalResponseResult generateFinalResponse(

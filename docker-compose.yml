@@ -11,7 +11,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_READ_TIMEOUT: ${LLM_READ_TIMEOUT:-120s}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-bge-m3}
       HOTEL_SEARCH_URL: ${HOTEL_SEARCH_URL:-http://host.docker.internal:8080}
       HOTEL_SEARCH_READ_TIMEOUT: ${HOTEL_SEARCH_READ_TIMEOUT:-5s}
       # Dentro de la red de compose la base se alcanza por el nombre del servicio y su puerto interno.

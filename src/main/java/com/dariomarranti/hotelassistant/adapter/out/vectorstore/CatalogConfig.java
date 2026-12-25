@@ -18,7 +18,7 @@ public class CatalogConfig {
     HotelCatalogSearchPort pgVectorCatalog(
             VectorStore vectorStore,
             @Value("${assistant.rag.top-k:4}") int topK,
-            @Value("${assistant.rag.min-score:0.65}") double minScore) {
+            @Value("${assistant.rag.min-score:0.55}") double minScore) {
         return new PgVectorCatalogAdapter(vectorStore, topK, minScore);
     }
 
