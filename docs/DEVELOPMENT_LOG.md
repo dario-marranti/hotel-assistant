@@ -35,3 +35,11 @@
 * **Cambio:** modelo de embeddings `bge-m3`, `dimensions: 1024`, `min-score: 0.55`.
 * **Pendiente:** validar de punta a punta con el agente real (¿rechaza el modelo de chat los fragmentos irrelevantes que pasan el umbral?) y repetir la calibración con un catálogo más grande.
 
+### 2026-12-26 — Evaluación conectada al agente real (nivel 1)
+
+* **Problema:** `OfflineEvaluationHarnessTest` decidía con `simulateCase` y no ejecutaba código del sistema; su "4/4" no medía nada.
+* **Cambio:** se reemplazó por `AgentScenarioEvaluationTest` + `ScenarioRunner`, `ScriptedLlmClient`, `ScenarioGateway`, `ScenarioCatalog`, `ScenarioChecker` y `ScenarioLoader`. Dataset nuevo: `eval/agent-scenarios.json` (28 escenarios: register, count, catalog, robustness, conversation). Se eliminaron `EvalDataset`, `EvalCase`, `OfflineEvaluationHarnessTest` y `week4-cases.json`. Ver ADR-W4-03.
+* **Hallazgos al cablear:** dos casos del dataset anterior no habrían pasado con el código real: usaban `HTL-01` (guion) como hotelId y `search-abc-123` como searchId, ambos rechazados por la validación. Se corrigieron y quedaron como escenarios de rechazo explícitos (`register-hotel-id-with-hyphen`, `count-invalid-search-id`).
+* **Validaciones:** sin Maven. Se compiló el agente real contra stubs de Jackson/Spring y se ejecutaron los 28 escenarios (28/28), más una prueba de mutación manual con 10 defectos (10/10 detectados). **Pendiente: `mvn verify` completo.**
+* **Pendiente:** nivel 2 (modelo real) y `hit@k` de punta a punta.
+

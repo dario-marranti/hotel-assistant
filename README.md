@@ -9,14 +9,16 @@ hoteles con RAG sobre pgvector. Próximas semanas: evaluación medible y observa
 
 * **Semana 3 (RAG con `pgvector` — cerrada):** suite base de **69 tests unitarios offline en verde** (`mvn -B -ntp -o test jacoco:report`), con `RetrievedChunk` en dominio (5 campos) y `CatalogDocument` alineado a 5 argumentos en adaptadores, herramientas y serializadores.
 * **Estabilización posterior (2026-12-20):** se restauraron `register_search` y `get_search_count` en `ToolExecutor`, se conectó el catálogo RAG y se unificó la configuración del LLM. Detalle en [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md); pendiente de validar con `mvn verify`.
-* **Semana 4 (Evaluación offline — en curso):** harness reproducible bajo `src/test/java/com/dariomarranti/hotelassistant/eval/` (`EvalDataset`, `EvalCase`, `EvalReport`, `OfflineEvaluationHarnessTest`) y dataset en `src/test/resources/eval/week4-cases.json`. **Hoy el harness simula las decisiones** (no usa el agente ni el `ToolExecutor`): sus porcentajes no son métricas del asistente real hasta que se conecte.
+* **Semana 4 (Evaluación — en curso):** `AgentScenarioEvaluationTest` ejecuta el **código real** del asistente (`ChatService`, `HotelAssistantAgent`, `ToolExecutor`, serializador y workflow) con un modelo guionado, un `hotel-search` falso y un catálogo falso, sobre los escenarios de `src/test/resources/eval/agent-scenarios.json`. Es determinístico y corre en `mvn test`. **Mide que el sistema se comporte bien ante lo que el modelo y los servicios hagan; no mide si el modelo real elige bien las herramientas** (eso necesita un LLM de verdad y sigue pendiente).
 
 ### Ejecución offline y reporte de evaluación
 
 ```bash
 mvn -B -ntp -o test jacoco:report
-cat target/eval-report.json
+cat target/eval-report.json   # escenarios por categoría y, si los hay, los que fallaron con su motivo
 ```
+
+Cada escenario define el guion del modelo, el comportamiento de los servicios falsos y lo que se espera (herramientas ejecutadas, llamadas a hotel-search y al catálogo, qué texto recibe el modelo y qué no, respuesta final). Para agregar un caso, sumá un objeto a `agent-scenarios.json`; `AgentScenarioEvaluationTest` también verifica que el propio harness detecta expectativas incumplidas.
 
 ## Qué hace hoy
 `POST /api/chat` recibe un mensaje en lenguaje natural. Si hace falta, el modelo pide ejecutar una
@@ -135,10 +137,10 @@ domain                     ChatMessage, ToolCall, ToolSpec, SearchParams (reglas
 - [x] Semana 1: esqueleto, endpoint de chat, tests, Docker Compose
 - [x] Semana 2: tool calling contra hotel-search (validación, timeouts, reintentos selectivos, estado pendiente, Spring AI + Failsafe + CI)
 - [x] Semana 3: RAG sobre un catálogo sintético con pgvector
-- [ ] Semana 4: evaluación (casos esperados, acierto de herramienta, hit@k)
+- [ ] Semana 4: evaluación (hecho: regresión del sistema con escenarios; pendiente: acierto de herramienta con el modelo real y hit@k de punta a punta)
 - [ ] Semana 5: observabilidad (tokens, latencia, costo) y defensas contra prompt injection
 - [ ] Semana 6: pulido, diagrama y registro de decisiones
 
 ## Resultados de evaluación
 
-_Pendiente (semana 4). Se publicarán las métricas reales, incluidos los casos donde falla._
+_Todavía no hay métricas del modelo real._ Lo que existe es la evaluación de regresión del sistema (`target/eval-report.json`): cuenta escenarios cumplidos, no calidad del modelo. Las métricas de selección de herramientas y de argumentos con el modelo real se publicarán cuando exista esa corrida, incluidos los casos donde falla.
