@@ -45,11 +45,22 @@ Para que no se repita, `HotelAssistantApplicationTest` levanta el contexto (perf
 
 ## ADR-W4-01: Harness de evaluación offline en `src/test` con reporte en `target/`
 
-* **Estado:** Aceptada (en evolución)
+* **Estado:** Aceptada; la parte del simulador quedó **reemplazada por ADR-W4-03**
 * **Contexto:** Evaluar selección de tools, validaciones y recuperación RAG exige un gate determinístico sin depender de Ollama ni de `hotel-search` en CI.
-* **Decisión:** Mantener `EvalDataset`, `EvalCase`, `EvalReport` y `OfflineEvaluationHarnessTest` en `src/test/java/.../eval/`, cargar casos desde `src/test/resources/eval/week4-cases.json` y escribir `target/eval-report.json` (ignorado en Git).
-* **Consecuencia:** El artefacto de producción no absorbe clases de evaluación; el cableado real con `HotelAssistantAgent` queda como siguiente corte.
-* **Limitación actual:** el harness simula las decisiones (`simulateCase`), así que sus resultados no son métricas del asistente real hasta que ese cableado exista.
+* **Decisión:** Mantener el harness en `src/test/java/.../eval/` (fuera del artefacto de producción) y escribir `target/eval-report.json` (ignorado en Git).
+* **Consecuencia:** El artefacto de producción no absorbe clases de evaluación.
+* **Nota:** la primera versión decidía con `simulateCase` (texto del prompt) y por eso sus porcentajes no eran métricas del asistente. Se eliminó junto con `EvalDataset`, `EvalCase` y `week4-cases.json`.
+
+## ADR-W4-03: Evaluación en dos niveles; el nivel determinístico ejecuta el agente real
+
+* **Estado:** Aceptada (nivel 1 implementado; nivel 2 pendiente)
+* **Contexto:** el simulador anterior no ejecutaba ningún código del sistema, así que no habría detectado las regresiones que sí ocurrieron (herramientas perdidas del `ToolExecutor`, conteo serializado como el texto `"found"`, bean faltante). Con un modelo falso no se puede medir la calidad del modelo, pero sí la del sistema que lo rodea.
+* **Decisión:**
+  1. **Nivel 1 (en `mvn test`):** `AgentScenarioEvaluationTest` corre `ChatService`, `HotelAssistantAgent`, `ToolExecutor`, `ToolExecutionResultSerializer` y `SearchCountWorkflow` reales con un `LlmClient` guionado y fakes de `HotelSearchGateway` y `HotelCatalogSearchPort`. Cada escenario verifica herramientas ejecutadas, llamadas a los servicios, lo que el modelo recibió (y lo que no debe recibir: score, ids técnicos, detalles de infraestructura) y la respuesta final. Los escenarios de seguridad comprueban que el contenido no confiable solo llega como resultado de herramienta.
+  2. **Nivel 2 (a demanda, pendiente):** mismos escenarios, pero sin guion y con un modelo real (`OLLAMA_INTEGRATION_ENABLED=true`), para medir acierto de herramienta y de argumentos.
+* **Verificación del harness:** el propio test comprueba que el checker detecta cada tipo de diferencia. Además se hizo una prueba de mutación manual: se reintrodujeron 10 defectos en una copia del código (conteo como texto, herramienta perdida, fuga de score, validación de UUID removida, etc.) y el harness detectó los 10.
+* **Consecuencias:** el nivel 1 es un gate de regresión (debe estar siempre en 100 %); un escenario que falla indica un cambio de comportamiento del sistema, no una fluctuación del modelo.
+* **Limitaciones:** el guion refleja lo que el modelo *podría* hacer, no lo que hace; los escenarios los escribió el mismo autor del código. `hotel-search` y el catálogo son falsos: el contrato real con `GET /count` (404 vs 5xx) se cubre en `HotelSearchRestAdapterTest`, no acá.
 
 ## ADR-W4-02: Modelo de embeddings `bge-m3` y umbral de similitud 0,55
 
