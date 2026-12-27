@@ -87,7 +87,7 @@ final class ScenarioChecker {
         return failures;
     }
 
-    private static void checkRegisterCalls(List<Scenario.ExpectedRegister> expected, List<SearchParams> actual,
+    static void checkRegisterCalls(List<Scenario.ExpectedRegister> expected, List<SearchParams> actual,
                                            List<String> failures) {
         if (expected.size() != actual.size()) {
             failures.add(String.format("registerSearch se llamó %d veces, esperado %d", actual.size(), expected.size()));

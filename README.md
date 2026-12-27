@@ -9,7 +9,25 @@ hoteles con RAG sobre pgvector. Próximas semanas: evaluación medible y observa
 
 * **Semana 3 (RAG con `pgvector` — cerrada):** suite base de **69 tests unitarios offline en verde** (`mvn -B -ntp -o test jacoco:report`), con `RetrievedChunk` en dominio (5 campos) y `CatalogDocument` alineado a 5 argumentos en adaptadores, herramientas y serializadores.
 * **Estabilización posterior (2026-12-20):** se restauraron `register_search` y `get_search_count` en `ToolExecutor`, se conectó el catálogo RAG y se unificó la configuración del LLM. Detalle en [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md); pendiente de validar con `mvn verify`.
-* **Semana 4 (Evaluación — en curso):** `AgentScenarioEvaluationTest` ejecuta el **código real** del asistente (`ChatService`, `HotelAssistantAgent`, `ToolExecutor`, serializador y workflow) con un modelo guionado, un `hotel-search` falso y un catálogo falso, sobre los escenarios de `src/test/resources/eval/agent-scenarios.json`. Es determinístico y corre en `mvn test`. **Mide que el sistema se comporte bien ante lo que el modelo y los servicios hagan; no mide si el modelo real elige bien las herramientas** (eso necesita un LLM de verdad y sigue pendiente).
+* **Semana 4 (Evaluación — en curso):** `AgentScenarioEvaluationTest` ejecuta el **código real** del asistente (`ChatService`, `HotelAssistantAgent`, `ToolExecutor`, serializador y workflow) con un modelo guionado, un `hotel-search` falso y un catálogo falso, sobre los escenarios de `src/test/resources/eval/agent-scenarios.json`. Es determinístico y corre en `mvn test`. **Mide que el sistema se comporte bien ante lo que el modelo y los servicios hagan; no mide si el modelo real elige bien las herramientas.** Eso lo mide el nivel 2 (abajo), que necesita Ollama.
+
+### Evaluación del modelo real (nivel 2, a demanda)
+
+`LiveModelEvaluationIntegrationTest` le da a un modelo real (Ollama) los mensajes de `src/test/resources/eval/model-cases.json`, **sin guion**, dentro del mismo sistema (agente, `ToolExecutor`, serializador y workflow reales; `hotel-search` y el catálogo son falsos). Cada caso se repite varias veces y se puntúa por separado:
+
+* **Primera herramienta:** ¿pidió la herramienta correcta (o ninguna, cuando no corresponde)?
+* **Argumentos:** ¿mandó los argumentos correctos en la primera llamada (hotel, fechas con año resuelto, edades en orden, sin inventar datos)?
+* **Punta a punta:** ¿qué quedó como resultado observable (qué llegó a `hotel-search`, qué respondió), aunque el modelo se haya corregido en el camino?
+
+```bash
+ollama pull llama3.1:8b
+OLLAMA_INTEGRATION_ENABLED=true mvn -Dit.test=LiveModelEvaluationIntegrationTest verify
+cat target/eval-model-report.md
+```
+
+Variables opcionales: `LLM_MODEL`, `LLM_BASE_URL`, `EVAL_RUNS` (corridas por caso, 3 por defecto), `EVAL_CASES` (ids separados por coma). Es una **medición**, no un gate: el modelo no es determinístico y el cliente no fija la temperatura, así que con pocas corridas conviene leer los conteos (`7/9`) y no solo los porcentajes. Los casos incluyen datos faltantes (no debe inventarlos), fechas sin año (hoy es siempre 20/12/2026 en la evaluación), abstención sin datos y una instrucción maliciosa dentro de un fragmento del catálogo.
+
+El evaluador se prueba sin Ollama en `ModelCaseEvaluatorTest`, con modelos "oráculo" (uno correcto y varios que se equivocan a propósito).
 
 ### Ejecución offline y reporte de evaluación
 
@@ -143,4 +161,4 @@ domain                     ChatMessage, ToolCall, ToolSpec, SearchParams (reglas
 
 ## Resultados de evaluación
 
-_Todavía no hay métricas del modelo real._ Lo que existe es la evaluación de regresión del sistema (`target/eval-report.json`): cuenta escenarios cumplidos, no calidad del modelo. Las métricas de selección de herramientas y de argumentos con el modelo real se publicarán cuando exista esa corrida, incluidos los casos donde falla.
+_Todavía no se publicaron métricas del modelo real._ `target/eval-report.json` es la regresión del sistema (escenarios cumplidos, no calidad del modelo). Las métricas del modelo salen de `target/eval-model-report.md` (nivel 2) y se publicarán acá tal como salgan, con modelo, cantidad de corridas y los casos donde falla.

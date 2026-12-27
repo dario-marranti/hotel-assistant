@@ -43,3 +43,10 @@
 * **Validaciones:** sin Maven. Se compiló el agente real contra stubs de Jackson/Spring y se ejecutaron los 28 escenarios (28/28), más una prueba de mutación manual con 10 defectos (10/10 detectados). **Pendiente: `mvn verify` completo.**
 * **Pendiente:** nivel 2 (modelo real) y `hit@k` de punta a punta.
 
+### 2026-12-26 — Evaluación del modelo real (nivel 2)
+
+* **Qué se agregó:** `LiveModelEvaluationIntegrationTest` (a demanda, con Ollama) y su dataset `eval/model-cases.json` (20 casos: register 8, count 4, catalog 5, conversation 3), más `ModelCase`, `ModelCaseLoader`, `ModelRunner`, `RecordingLlmClient`, `ModelCaseEvaluator`, `ModelEvalAggregator`/`ModelEvalReport` y `OracleLlmClient`. Reporte en `target/eval-model-report.{json,md}`.
+* **Criterios:** primera herramienta, argumentos de la primera llamada y resultado de punta a punta, por separado. Los casos cubren fechas sin año (con "hoy" fijo en 20/12/2026), cruce de año, orden de edades, datos que faltan (no inventar), abstención sin datos, catálogo caído y una instrucción maliciosa dentro de un fragmento.
+* **Validación sin Ollama:** `ModelCaseEvaluatorTest` y una ejecución local contra el agente real (stubs de Jackson/Spring): el oráculo correcto pasa 20/20 y los 5 modelos defectuosos son detectados. Se corrigió un defecto del reporte (criterios que no aplican aparecían como `0/n`; ahora `—`).
+* **Pendiente:** primera corrida con el modelo real (`llama3.1:8b`) y publicar sus resultados tal como salgan; comparar con otro modelo; considerar fijar la temperatura en el cliente para reducir la variabilidad.
+
