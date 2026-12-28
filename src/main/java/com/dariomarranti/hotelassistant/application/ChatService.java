@@ -6,7 +6,6 @@ import com.dariomarranti.hotelassistant.application.agent.HotelAssistantAgent;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutionResult;
 import com.dariomarranti.hotelassistant.application.tool.ToolExecutor;
 import com.dariomarranti.hotelassistant.application.workflow.SearchCountWorkflow;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +14,6 @@ import java.util.List;
  * Orquesta una conversación: el agente decide y ejecuta herramientas; si registró una búsqueda,
  * el conteo se consulta por un workflow determinístico y el modelo solo redacta la respuesta final.
  */
-@Service
 public class ChatService {
 
     private final HotelAssistantAgent agent;

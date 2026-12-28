@@ -15,8 +15,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -34,7 +32,6 @@ import java.util.regex.Pattern;
  * El modelo propone argumentos; este componente los valida
  * antes de invocar los servicios externos y devuelve resultados tipados.
  */
-@Component
 public class ToolExecutor {
 
     public static final String REGISTER_SEARCH = "register_search";
@@ -61,8 +58,8 @@ public class ToolExecutor {
             HotelSearchGateway gateway,
             HotelCatalogSearchPort catalog,
             ObjectMapper mapper,
-            @Value("${assistant.rag.top-k:4}") int catalogTopK,
-            @Value("${assistant.rag.min-score:0.55}") double catalogMinScore) {
+            int catalogTopK,
+            double catalogMinScore) {
         this.gateway = gateway;
         this.catalog = catalog;
         this.mapper = mapper;

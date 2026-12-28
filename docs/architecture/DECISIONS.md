@@ -81,3 +81,14 @@ Para que no se repita, `HotelAssistantApplicationTest` levanta el contexto (perf
 * **Consecuencias:** hay que descargar el modelo (`ollama pull bge-m3`, ~1,2 GB) y recrear la tabla de pgvector (cambia `dimensions`). Cada embedding tarda más que con `nomic-embed-text`.
 * **Limitaciones:** el conjunto de 31 consultas lo escribió el mismo autor del catálogo, y con 6 documentos por hotel el top-4 filtrado por hotel es generoso. Hay que repetir la calibración cuando el catálogo crezca y validar con consultas reales. Falta medir de punta a punta si el modelo de chat rechaza bien los fragmentos irrelevantes que pasan el umbral.
 
+## ADR-W5-01: Reglas de arquitectura verificadas con ArchUnit y raíz de composición
+
+* **Estado:** Aceptada
+* **Contexto:** la arquitectura hexagonal era una convención. Una medición mostró que `domain` estaba limpio y que las dependencias apuntaban hacia adentro, pero `application` usaba Spring en 5 clases (`@Component`, `@Service`, `@Value`), y nada impedía que volviera a pasar. hotel-search declara dominio y aplicación aislados de Spring; el asistente no cumplía lo mismo.
+* **Decisión:**
+  1. `ArchitectureTest` (ArchUnit) convierte las reglas en tests: capas con dependencias hacia adentro; dominio sin frameworks; `application` sin Spring; adaptadores independientes entre sí; subpaquetes de `application` sin ciclos.
+  2. La capa de aplicación se arma en `config/ApplicationConfig` (raíz de composición). Las clases de `application` reciben sus colaboradores y su configuración por constructor, sin anotaciones. `ClockConfig` pasa a `config`.
+  3. **Excepciones explícitas y acotadas:** `slf4j` se permite en `application` (fachada de logging, sin comportamiento de infraestructura). Jackson se permite **solo** en `application.tool`, porque los argumentos y resultados de las herramientas son JSON por el protocolo de tool calling.
+* **Consecuencias:** un cambio que acople `application` a un framework o un adaptador a otro rompe el build. Agregar un bean de la aplicación exige tocar `ApplicationConfig` (más explícito, un poco más de código).
+* **Pendiente:** la excepción de Jackson es la más débil. Se revisa al partir `ToolExecutor` en herramientas individuales (una clase por herramienta): si el parseo de argumentos queda detrás de una abstracción propia, la regla puede pasar a "application sin Jackson".
+

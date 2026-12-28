@@ -50,3 +50,11 @@
 * **Validación sin Ollama:** `ModelCaseEvaluatorTest` y una ejecución local contra el agente real (stubs de Jackson/Spring): el oráculo correcto pasa 20/20 y los 5 modelos defectuosos son detectados. Se corrigió un defecto del reporte (criterios que no aplican aparecían como `0/n`; ahora `—`).
 * **Pendiente:** primera corrida con el modelo real (`llama3.1:8b`) y publicar sus resultados tal como salgan; comparar con otro modelo; considerar fijar la temperatura en el cliente para reducir la variabilidad.
 
+### 2026-12-26 — Reglas de arquitectura como tests; Spring fuera de `application`
+
+* **Motivo:** el objetivo es una arquitectura que se pueda mostrar como limpia. Medición previa: `domain` sin frameworks y dependencias hacia adentro (bien); `application` con 5 clases acopladas a Spring, 5 imports de Jackson y sin tests que protegieran las reglas.
+* **Cambios:** `ArchitectureTest` (ArchUnit 1.4.2, 6 reglas); `config/ApplicationConfig` arma `ToolExecutionResultSerializer`, `ToolExecutor`, `SearchCountWorkflow`, `HotelAssistantAgent` y `ChatService`; se quitaron `@Service`, `@Component` y `@Value` de `application`; `ClockConfig` se movió a `config`. ADR-W5-01.
+* **No cambia el comportamiento:** los constructores son los mismos. Los escenarios de evaluación (28) y los tests unitarios no deberían verse afectados; `HotelAssistantApplicationTest` verifica que el contexto arme igual.
+* **Validaciones:** sin Maven. Se verificó con un análisis de imports equivalente a las reglas (0 violaciones tras el cambio, 5 antes), compilación de la capa de aplicación con stubs y los 28 escenarios contra el agente real. **Pendiente: `mvn verify` completo** (ArchUnit y el contexto de Spring no se pudieron ejecutar).
+* **Próximos pasos:** partir `ToolExecutor` en herramientas individuales con un registro; adelgazar el harness de evaluación.
+

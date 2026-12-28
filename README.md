@@ -97,7 +97,7 @@ warning y el asistente sigue funcionando, sin catálogo.
 
 ## Arquitectura
 
-Puertos y adaptadores, como en hotel-search:
+Puertos y adaptadores, como en hotel-search. Las reglas se verifican en cada build con ArchUnit (`ArchitectureTest`): las dependencias apuntan hacia adentro, el dominio no usa frameworks, `application` no conoce a Spring y los adaptadores no se conocen entre sí. La capa de aplicación se arma en un único lugar, `config/ApplicationConfig` (raíz de composición). Las dos excepciones documentadas (slf4j y Jackson en `application.tool`) están en ADR-W5-01.
 
 ```text
 adapter/in/web             ChatController, validación, errores como ProblemDetail (RFC 7807)
@@ -108,6 +108,7 @@ application/workflow       SearchCountWorkflow (conteo determinístico tras regi
 adapter/out/llm            OpenAiCompatibleLlmClient (por defecto) y springai/ (adaptador alternativo con Spring AI)
 adapter/out/hotelsearch    HotelSearchRestAdapter (timeouts, reintentos y estado pendiente)
 adapter/out/vectorstore    PgVectorCatalogAdapter, CatalogSeeder y la configuración del catálogo
+config                     ApplicationConfig (raíz de composición de la capa de aplicación), ClockConfig
 domain                     ChatMessage, ToolCall, ToolSpec, SearchParams (reglas de validación), SearchCountLookupResult, RetrievedChunk, CatalogDocument
 ```
 

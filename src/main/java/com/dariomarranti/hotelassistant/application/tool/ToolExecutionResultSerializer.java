@@ -3,7 +3,6 @@ package com.dariomarranti.hotelassistant.application.tool;
 import com.dariomarranti.hotelassistant.domain.RetrievedChunk;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,7 +10,6 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Convierte el resultado de una herramienta en el JSON que se le devuelve al modelo. */
-@Component
 public class ToolExecutionResultSerializer {
 
     private final ObjectMapper objectMapper;
