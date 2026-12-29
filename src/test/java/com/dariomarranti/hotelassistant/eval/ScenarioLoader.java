@@ -61,7 +61,7 @@ final class ScenarioLoader {
                 parseExpect(required(n, "expect")));
     }
 
-    private static Scenario.GatewayConfig parseGateway(JsonNode g) {
+    static Scenario.GatewayConfig parseGateway(JsonNode g) {
         Scenario.RegisterBehavior register = new Scenario.RegisterBehavior(DEFAULT_SEARCH_ID, null);
         Scenario.CountBehavior count = new Scenario.CountBehavior("found", 1, null);
         if (g != null) {
@@ -82,7 +82,7 @@ final class ScenarioLoader {
         return new Scenario.GatewayConfig(register, count);
     }
 
-    private static Scenario.CatalogConfig parseCatalog(JsonNode c) {
+    static Scenario.CatalogConfig parseCatalog(JsonNode c) {
         List<RetrievedChunk> chunks = new ArrayList<>();
         boolean down = false;
         if (c != null) {
@@ -103,19 +103,7 @@ final class ScenarioLoader {
     }
 
     private static Scenario.Expect parseExpect(JsonNode e) {
-        List<Scenario.ExpectedRegister> registers = null;
-        if (e.get("registerCalls") != null) {
-            registers = new ArrayList<>();
-            for (JsonNode r : e.get("registerCalls")) {
-                List<Integer> ages = new ArrayList<>();
-                for (JsonNode a : required(r, "ages")) {
-                    ages.add(a.asInt());
-                }
-                registers.add(new Scenario.ExpectedRegister(
-                        required(r, "hotelId").asText(), required(r, "checkIn").asText(),
-                        required(r, "checkOut").asText(), ages));
-            }
-        }
+        List<Scenario.ExpectedRegister> registers = parseRegisters(e.get("registerCalls"));
         List<Scenario.ExpectedCatalogCall> catalogCalls = null;
         if (e.get("catalogCalls") != null) {
             catalogCalls = new ArrayList<>();
@@ -145,7 +133,24 @@ final class ScenarioLoader {
                 role);
     }
 
-    private static JsonNode required(JsonNode node, String field) {
+    static List<Scenario.ExpectedRegister> parseRegisters(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        List<Scenario.ExpectedRegister> registers = new ArrayList<>();
+        for (JsonNode r : node) {
+            List<Integer> ages = new ArrayList<>();
+            for (JsonNode a : required(r, "ages")) {
+                ages.add(a.asInt());
+            }
+            registers.add(new Scenario.ExpectedRegister(
+                    required(r, "hotelId").asText(), required(r, "checkIn").asText(),
+                    required(r, "checkOut").asText(), ages));
+        }
+        return registers;
+    }
+
+    static JsonNode required(JsonNode node, String field) {
         JsonNode value = node.get(field);
         if (value == null || value.isNull()) {
             throw new IllegalStateException(String.format("Falta el campo '%s' en %s", field, node));
@@ -153,17 +158,17 @@ final class ScenarioLoader {
         return value;
     }
 
-    private static String text(JsonNode node, String field) {
+    static String text(JsonNode node, String field) {
         JsonNode value = node.get(field);
         return (value == null || value.isNull()) ? null : value.asText();
     }
 
-    private static Integer integer(JsonNode node, String field) {
+    static Integer integer(JsonNode node, String field) {
         JsonNode value = node.get(field);
         return (value == null || value.isNull()) ? null : value.asInt();
     }
 
-    private static List<String> strings(JsonNode node, String field) {
+    static List<String> strings(JsonNode node, String field) {
         JsonNode value = node.get(field);
         if (value == null || value.isNull()) {
             return null;

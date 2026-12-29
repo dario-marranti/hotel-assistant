@@ -14,7 +14,6 @@ import com.dariomarranti.hotelassistant.domain.ChatMessage;
 import com.dariomarranti.hotelassistant.domain.ToolCall;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -23,7 +22,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-@Component
 public class HotelAssistantAgent {
 
     static final int MAX_TOOL_ROUNDS = 4;

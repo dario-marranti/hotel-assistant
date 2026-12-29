@@ -10,13 +10,11 @@ import com.dariomarranti.hotelassistant.application.tool.ToolExecutor;
 import com.dariomarranti.hotelassistant.application.tool.ToolFailureType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 /**
  * Paso determinístico posterior al registro de una búsqueda: consulta el conteo sin pasar por el
  * modelo, para que el searchId nunca dependa de lo que el LLM decida pedir.
  */
-@Component
 public class SearchCountWorkflow {
 
     private static final Logger log = LoggerFactory.getLogger(SearchCountWorkflow.class);

@@ -1,4 +1,4 @@
-package com.dariomarranti.hotelassistant;
+package com.dariomarranti.hotelassistant.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
